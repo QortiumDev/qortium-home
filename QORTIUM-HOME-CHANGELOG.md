@@ -32,6 +32,12 @@ both networks through explicit compatibility and security boundaries.
 - use this file as the public narrative of the application, alongside the
   technical git history
 
+## build(deps): bump github/codeql-action from 4.39.1 to 4.39.5
+
+2026-12-13
+
+Run Home’s JavaScript and Android code checks with CodeQL Action 4.39.5.
+
 ## build(deps): bump gradle-wrapper from 8.14.6 to 8.14.8 in /android
 
 2026-12-13
