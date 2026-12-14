@@ -32,6 +32,13 @@ both networks through explicit compatibility and security boundaries.
 - use this file as the public narrative of the application, alongside the
   technical git history
 
+## build(deps): bump com.google.gms:google-services from 4.5.0 to 4.6.0 in /android
+
+2026-12-13
+
+Update the Google Services build plugin to 4.6.0 for Home’s Android
+application.
+
 ## build(deps-dev): bump electron-builder from 26.15.3 to 26.18.0
 
 2026-12-13
