@@ -32,6 +32,13 @@ both networks through explicit compatibility and security boundaries.
 - use this file as the public narrative of the application, alongside the
   technical git history
 
+## build(deps): bump lucide-react from 1.50.0 to 1.65.0
+
+2026-12-13
+
+Update the Lucide icon library to 1.65.0 for the icons Home displays
+throughout the application.
+
 ## build(deps): bump @capacitor/android from 8.5.2 to 8.6.0
 
 2026-12-13
