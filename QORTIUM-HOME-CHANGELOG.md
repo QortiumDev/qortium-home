@@ -32,6 +32,13 @@ both networks through explicit compatibility and security boundaries.
 - use this file as the public narrative of the application, alongside the
   technical git history
 
+## build(deps): bump @capacitor/android from 8.5.2 to 8.6.0
+
+2026-12-13
+
+Update Home’s Android integration to Capacitor 8.6.0 to match the build tools
+and shared Capacitor libraries.
+
 ## build(deps-dev): bump @capacitor/cli from 8.5.2 to 8.6.0
 
 2026-12-13
