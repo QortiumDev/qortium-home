@@ -32,6 +32,77 @@ both networks through explicit compatibility and security boundaries.
 - use this file as the public narrative of the application, alongside the
   technical git history
 
+## build(deps): bump github/codeql-action from 4.39.1 to 4.39.5
+
+2026-12-13
+
+Run Home’s JavaScript and Android code checks with CodeQL Action 4.39.5.
+
+## build(deps): bump gradle-wrapper from 8.14.6 to 8.14.8 in /android
+
+2026-12-13
+
+Use Gradle 8.14.8 when building Home for Android. This stays within the
+existing Gradle series.
+
+## build(deps): bump com.google.gms:google-services from 4.5.0 to 4.6.0 in /android
+
+2026-12-13
+
+Update the Google Services build plugin to 4.6.0 for Home’s Android
+application.
+
+## build(deps-dev): bump electron-builder from 26.15.3 to 26.18.0
+
+2026-12-13
+
+Update electron-builder to 26.18.0 for packaging Home’s desktop applications.
+The Electron runtime version stays the same.
+
+## build(deps-dev): bump jsdom from 30.1.1 to 30.1.3
+
+2026-12-13
+
+Update jsdom to 30.1.3 for tests that exercise browser behavior outside the
+desktop app.
+
+## build(deps): bump lucide-react from 1.50.0 to 1.65.0
+
+2026-12-13
+
+Update the Lucide icon library to 1.65.0 for the icons Home displays
+throughout the application.
+
+## build(deps): bump @capacitor/android from 8.5.2 to 8.6.0
+
+2026-12-13
+
+Update Home’s Android integration to Capacitor 8.6.0 to match the build tools
+and shared Capacitor libraries.
+
+## build(deps-dev): bump @capacitor/cli from 8.5.2 to 8.6.0
+
+2026-12-13
+
+Update the Capacitor command line tools to 8.6.0 for preparing and
+synchronizing Home’s Android project.
+
+## fix(home-v2): release Core connections when a resource stream is abandoned
+
+2026-12-13
+
+Home now frees the connection to Core when you stop a media stream or skip
+ahead. This helps keep Home and other apps responsive after several videos or
+repeated seeks.
+
+## Restore Home desktop checks on macOS 15
+
+2026-12-13
+
+Run the existing Mac build, signature, compatibility and launch checks on a
+supported test machine after GitHub retired its macOS 14 runners. The minimum
+supported macOS version for Home stays the same.
+
 ## Expand managed Core bootstrap peers with verified I2P participants
 
 2026-10-30
