@@ -32,6 +32,13 @@ both networks through explicit compatibility and security boundaries.
 - use this file as the public narrative of the application, alongside the
   technical git history
 
+## build(deps-dev): bump jsdom from 30.1.1 to 30.1.3
+
+2026-12-13
+
+Update jsdom to 30.1.3 for tests that exercise browser behavior outside the
+desktop app.
+
 ## build(deps): bump lucide-react from 1.50.0 to 1.65.0
 
 2026-12-13
