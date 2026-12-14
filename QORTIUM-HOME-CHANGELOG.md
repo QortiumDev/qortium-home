@@ -32,6 +32,13 @@ both networks through explicit compatibility and security boundaries.
 - use this file as the public narrative of the application, alongside the
   technical git history
 
+## build(deps-dev): bump electron-builder from 26.15.3 to 26.18.0
+
+2026-12-13
+
+Update electron-builder to 26.18.0 for packaging Home’s desktop applications.
+The Electron runtime version stays the same.
+
 ## build(deps-dev): bump jsdom from 30.1.1 to 30.1.3
 
 2026-12-13
