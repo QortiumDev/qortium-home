@@ -32,6 +32,14 @@ both networks through explicit compatibility and security boundaries.
 - use this file as the public narrative of the application, alongside the
   technical git history
 
+## Restore Home desktop checks on macOS 15
+
+2026-12-13
+
+Run the existing Mac build, signature, compatibility and launch checks on a
+supported test machine after GitHub retired its macOS 14 runners. The minimum
+supported macOS version for Home stays the same.
+
 ## Expand managed Core bootstrap peers with verified I2P participants
 
 2026-10-30
