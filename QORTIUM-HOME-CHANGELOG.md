@@ -32,6 +32,15 @@ both networks through explicit compatibility and security boundaries.
 - use this file as the public narrative of the application, alongside the
   technical git history
 
+## Update Home archive handling and desktop dependencies
+
+2026-12-13
+
+Update the library used to unpack managed downloads, the Electron desktop
+runtime within version 43, and supporting build tools. Use the same archive
+library when preparing Android and desktop packages. Keep the minimum Mac
+version at macOS 12.
+
 ## build(deps): bump github/codeql-action from 4.39.1 to 4.39.5
 
 2026-12-13
