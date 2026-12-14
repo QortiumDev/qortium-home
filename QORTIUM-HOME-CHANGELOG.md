@@ -32,6 +32,13 @@ both networks through explicit compatibility and security boundaries.
 - use this file as the public narrative of the application, alongside the
   technical git history
 
+## build(deps): bump gradle-wrapper from 8.14.6 to 8.14.8 in /android
+
+2026-12-13
+
+Use Gradle 8.14.8 when building Home for Android. This stays within the
+existing Gradle series.
+
 ## build(deps): bump com.google.gms:google-services from 4.5.0 to 4.6.0 in /android
 
 2026-12-13
