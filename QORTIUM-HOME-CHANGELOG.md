@@ -32,6 +32,12 @@ both networks through explicit compatibility and security boundaries.
 - use this file as the public narrative of the application, alongside the
   technical git history
 
+## Align Kotlin for CoordinatorLayout 1.4 on Android
+
+2026-12-25
+
+Use Kotlin 2.3.21 for the Capacitor plugins so Local Notifications can read the newer Kotlin libraries brought in by CoordinatorLayout 1.4.0. Keep compiler session files out of the source tree.
+
 ## Verify the Gradle 8.14.9 distribution for Android builds
 
 2026-12-25
