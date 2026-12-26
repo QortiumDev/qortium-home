@@ -32,6 +32,18 @@ both networks through explicit compatibility and security boundaries.
 - use this file as the public narrative of the application, alongside the
   technical git history
 
+## Offer i2pd 3.0.0-q1 and improve startup and recovery
+
+2026-12-25
+
+Home offers i2pd 3.0.0-q1 on all five supported desktop platforms. Your
+current router keeps working until you choose to update. Home allows up
+to five minutes for a slow start. If the new router fails to start, Home
+restores the previous version. A stop request during startup waits for
+the router to exit and leaves it stopped. The internal offline repair
+routine picks the newest verified copy on disk. To downgrade Home, restore
+the older router first.
+
 ## Update Home archive handling and desktop dependencies
 
 2026-12-13
