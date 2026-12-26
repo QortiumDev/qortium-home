@@ -23,6 +23,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { launchHome, mainRequire, waitUntil } from './lib/electron-main-driver.mjs'
+import { assertWidgetAlwaysOnTop } from './lib/widget-always-on-top.mjs'
 
 const repoRoot = path.resolve(import.meta.dirname, '..')
 const fixtureDirectory = path.join(repoRoot, 'test-fixtures', 'widget-app')
@@ -481,8 +482,14 @@ async function main() {
     // float. So calibrate against a control window rather than trusting the
     // getter blindly: if the platform reports it at all, the widget must match,
     // and if it does not, say so loudly instead of passing quietly.
-    if (await home.main.evaluate(ALWAYS_ON_TOP_IS_REPORTED)) {
-      assert.equal(widget.alwaysOnTop, true, 'A widget must float above other applications.')
+    const controlReported = await home.main.evaluate(ALWAYS_ON_TOP_IS_REPORTED)
+    log(`always-on-top control=${controlReported}, widget ${widget.id} at first visibility=${widget.alwaysOnTop}`)
+    if (controlReported) {
+      await assertWidgetAlwaysOnTop({
+        widgetId: widget.id,
+        readWidgets: (timeoutMs) => home.main.evaluate(DESCRIBE_WIDGETS, timeoutMs),
+        log,
+      })
       log('always-on-top confirmed')
     } else {
       log('WARNING: this desktop session does not report always-on-top, even for a control window; skipping that assertion')
