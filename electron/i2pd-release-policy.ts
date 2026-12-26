@@ -1,9 +1,11 @@
-export const I2PD_ACKNOWLEDGED_UPSTREAM_VERSION = '2.61.0' as const
+export const I2PD_ACKNOWLEDGED_UPSTREAM_VERSION = '3.0.0' as const
 export const I2PD_LEGACY_VERSION = '2.60.0-q2' as const
-export const I2PD_PINNED_VERSION = '2.61.0-q1' as const
+export const I2PD_PREVIOUS_VERSION = '2.61.0-q1' as const
+export const I2PD_PINNED_VERSION = '3.0.0-q1' as const
 
 export type I2pdTrustedVersion =
   | typeof I2PD_LEGACY_VERSION
+  | typeof I2PD_PREVIOUS_VERSION
   | typeof I2PD_PINNED_VERSION
 
 export type I2pdReleaseTarget =
@@ -75,7 +77,8 @@ function release(
  * Immutable metadata from the official Qortium i2pd release assets. Runtime
  * installation validates both the exact byte count and SHA-256 digest. Older
  * entries remain here deliberately: a trusted installed generation stays
- * runnable while the newest entry is offered as an explicit update.
+ * runnable while the newest entry is offered as an explicit update. Keep
+ * generations oldest first so offline repair can walk them in reverse.
  */
 export const I2PD_TRUSTED_RELEASES: readonly I2pdPinnedRelease[] = Object.freeze([
   release(
@@ -114,38 +117,73 @@ export const I2PD_TRUSTED_RELEASES: readonly I2pdPinnedRelease[] = Object.freeze
     'legacy-unbounded',
   ),
   release(
-    I2PD_PINNED_VERSION,
+    I2PD_PREVIOUS_VERSION,
     'linux-aarch64',
     '07d4f028294962236afa28fe55d1a72015c6ceda305b8e8f806b34b5b17a8d7c',
     5_046_144,
     'bounded-v1',
   ),
   release(
-    I2PD_PINNED_VERSION,
+    I2PD_PREVIOUS_VERSION,
     'linux-x86_64',
     '9ccec667d0665d553320aa34be7d9a81d9b778dba6c7c21bc1531d7686ebf933',
     4_778_320,
     'bounded-v1',
   ),
   release(
-    I2PD_PINNED_VERSION,
+    I2PD_PREVIOUS_VERSION,
     'macos-arm64',
     '324b66452f2fca0bfb429bcb2f5a3a8e6359447290bfe02bb26b22be041e99fe',
     5_273_318,
     'bounded-v1',
   ),
   release(
-    I2PD_PINNED_VERSION,
+    I2PD_PREVIOUS_VERSION,
     'macos-x86_64',
     'd8bf137e3a2d8528a3bc33c7b6dda95bd525305e897ae9e83261763321968a62',
     5_233_957,
     'bounded-v1',
   ),
   release(
-    I2PD_PINNED_VERSION,
+    I2PD_PREVIOUS_VERSION,
     'windows-x86_64',
     '47442d844d7efa7a660cfcab70fabdea459a721d531c0280269bc43d2a8a5ca0',
     5_009_607,
+    'bounded-v1',
+  ),
+  release(
+    I2PD_PINNED_VERSION,
+    'linux-aarch64',
+    '3c860c39164c1ffc2b867e367330322bd4a5cd99701009879d75b2d4de93168e',
+    5_957_771,
+    'bounded-v1',
+  ),
+  release(
+    I2PD_PINNED_VERSION,
+    'linux-x86_64',
+    '27193183eb0de5fde3983a81b0fc3794996c938e0132e780fbdd93d0e5081069',
+    5_669_936,
+    'bounded-v1',
+  ),
+  release(
+    I2PD_PINNED_VERSION,
+    'macos-arm64',
+    'd7f997263b766f42e9069be777699e6b84673b858e30b889e9dd752ce04c0de4',
+    6_565_068,
+    'bounded-v1',
+  ),
+  release(
+    I2PD_PINNED_VERSION,
+    'macos-x86_64',
+    'edfb10a959eabf16a17be3ae8ba0e32b492f5caec9e672f149a2658f7875b32e',
+    6_551_280,
+    'bounded-v1',
+  ),
+  release(
+    I2PD_PINNED_VERSION,
+    'windows-x86_64',
+    '0aeb4519baa69134a01fe379a7d78d82b798037c2c6a5f8af49647a00968bbb1',
+    6_145_677,
     'bounded-v1',
   ),
 ])

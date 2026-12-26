@@ -8,6 +8,7 @@ import {
   I2PD_LEGACY_VERSION,
   I2PD_PINNED_RELEASES,
   I2PD_PINNED_VERSION,
+  I2PD_PREVIOUS_VERSION,
   I2PD_TRUSTED_RELEASES,
   resolveI2pdReleaseTarget,
 } from './i2pd-release-policy.js'
@@ -27,14 +28,22 @@ const EXPECTED = {
     ['macos-x86_64', 5_233_957, 'd8bf137e3a2d8528a3bc33c7b6dda95bd525305e897ae9e83261763321968a62'],
     ['windows-x86_64', 5_009_607, '47442d844d7efa7a660cfcab70fabdea459a721d531c0280269bc43d2a8a5ca0'],
   ],
+  '3.0.0-q1': [
+    ['linux-aarch64', 5_957_771, '3c860c39164c1ffc2b867e367330322bd4a5cd99701009879d75b2d4de93168e'],
+    ['linux-x86_64', 5_669_936, '27193183eb0de5fde3983a81b0fc3794996c938e0132e780fbdd93d0e5081069'],
+    ['macos-arm64', 6_565_068, 'd7f997263b766f42e9069be777699e6b84673b858e30b889e9dd752ce04c0de4'],
+    ['macos-x86_64', 6_551_280, 'edfb10a959eabf16a17be3ae8ba0e32b492f5caec9e672f149a2658f7875b32e'],
+    ['windows-x86_64', 6_145_677, '0aeb4519baa69134a01fe379a7d78d82b798037c2c6a5f8af49647a00968bbb1'],
+  ],
 } as const
 
-assert.equal(I2PD_ACKNOWLEDGED_UPSTREAM_VERSION, '2.61.0')
+assert.equal(I2PD_ACKNOWLEDGED_UPSTREAM_VERSION, '3.0.0')
 assert.equal(I2PD_LEGACY_VERSION, '2.60.0-q2')
-assert.equal(I2PD_PINNED_VERSION, '2.61.0-q1')
+assert.equal(I2PD_PREVIOUS_VERSION, '2.61.0-q1')
+assert.equal(I2PD_PINNED_VERSION, '3.0.0-q1')
 assert.equal(Object.isFrozen(I2PD_TRUSTED_RELEASES), true)
 assert.equal(Object.isFrozen(I2PD_PINNED_RELEASES), true)
-assert.equal(I2PD_TRUSTED_RELEASES.length, 10)
+assert.equal(I2PD_TRUSTED_RELEASES.length, 15)
 assert.equal(I2PD_PINNED_RELEASES.length, 5)
 
 for (const [version, entries] of Object.entries(EXPECTED)) {
@@ -52,12 +61,24 @@ for (const [version, entries] of Object.entries(EXPECTED)) {
       assetName,
       binaryName: target.startsWith('windows-') ? 'i2pd.exe' : 'i2pd',
       downloadUrl: `https://github.com/QortiumDev/qortium-i2pd/releases/download/${version}/${assetName}`,
-      logPolicy: version === I2PD_PINNED_VERSION ? 'bounded-v1' : 'legacy-unbounded',
+      logPolicy: version === I2PD_LEGACY_VERSION ? 'legacy-unbounded' : 'bounded-v1',
       sha256,
       size,
       target,
       version,
     })
+    if (version === I2PD_PINNED_VERSION) {
+      assert.equal(getPinnedI2pdRelease(platform, arch), actual)
+      assert.deepEqual(
+        getTrustedI2pdReleases(platform, arch).map((item) => item.version),
+        Object.keys(EXPECTED),
+      )
+      assert.deepEqual(classifyI2pdRelease(I2PD_PREVIOUS_VERSION, platform, arch), {
+        action: 'update',
+        reason: 'installed-older',
+        release: actual,
+      })
+    }
     assert.equal(Object.isFrozen(actual), true)
     assert.match(actual.assetName, /^[a-zA-Z0-9][a-zA-Z0-9._-]+\.(?:tar\.gz|zip)$/)
     assert.equal(actual.assetName.includes('/'), false)
@@ -95,11 +116,8 @@ for (const [platform, arch] of [
 const pinnedLinux = getPinnedI2pdRelease('linux', 'x64')
 assert(pinnedLinux)
 assert.equal(pinnedLinux.version, I2PD_PINNED_VERSION)
-assert.deepEqual(
-  getTrustedI2pdReleases('linux', 'x64').map(({ version }) => version),
-  [I2PD_LEGACY_VERSION, I2PD_PINNED_VERSION],
-)
 assert.equal(getTrustedI2pdRelease('2.59.0-q9', 'linux', 'x64'), null)
+assert.equal(getTrustedI2pdRelease('3.0.0-q2', 'linux', 'x64'), null)
 
 for (const missing of [null, undefined] as const) {
   assert.deepEqual(classifyI2pdRelease(missing, 'linux', 'x64'), {
@@ -123,7 +141,7 @@ assert.deepEqual(classifyI2pdRelease(I2PD_PINNED_VERSION, 'linux', 'x64'), {
   release: pinnedLinux,
 })
 
-for (const newer of ['2.61.0-q2', '2.61.1-q1', '3.0.0-q1'] as const) {
+for (const newer of ['3.0.0-q2', '3.0.1-q1', '4.0.0-q1'] as const) {
   assert.deepEqual(classifyI2pdRelease(newer, 'linux', 'x64'), {
     action: 'none',
     reason: 'installed-newer',

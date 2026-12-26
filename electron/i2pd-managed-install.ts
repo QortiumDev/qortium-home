@@ -926,15 +926,10 @@ export async function activateNewestTrustedI2pdGeneration(input: Readonly<{
   if (!target) throw new I2pdManagedInstallError('target-unsupported', 'Managed i2pd is unsupported on this target.')
   const paths = resolveI2pdManagedInstallPaths(input.basePath)
   if (!(await validateExistingLayout(paths))) return null
-  // The catalogue is not ordered newest-first, so put the pinned release at the
-  // head: a repair should prefer the version Home would install today.
+  // Rank every generation newest first, including fallbacks when the pin
+  // is absent or fails validation. The catalogue is in release order.
   const releases = getTrustedI2pdReleases(input.platform, input.arch)
-  const pinned = getPinnedI2pdRelease(input.platform, input.arch)
-  const [newest] = await listValidTrustedGenerations(
-    paths,
-    target,
-    pinned ? [pinned, ...releases.filter((candidate) => candidate.version !== pinned.version)] : releases,
-  )
+  const [newest] = await listValidTrustedGenerations(paths, target, [...releases].reverse())
   if (!newest) return null
   const token = safeToken((dependencies.randomToken ?? defaultToken)())
   await writeAtomicPrivateJson(paths.currentRecordPath, newest.record, token)

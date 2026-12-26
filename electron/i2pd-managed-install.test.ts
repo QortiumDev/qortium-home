@@ -19,6 +19,7 @@ import {
   getTrustedI2pdRelease,
   I2PD_LEGACY_VERSION,
   I2PD_PINNED_VERSION,
+  I2PD_PREVIOUS_VERSION,
   type I2pdPinnedRelease,
 } from './i2pd-release-policy.js'
 
@@ -200,10 +201,10 @@ async function writeTrustedGeneration(
   }
 }
 
-{
+for (const version of [I2PD_LEGACY_VERSION, I2PD_PREVIOUS_VERSION]) {
   const { basePath, root } = await temporaryBase('trusted-rollback')
   try {
-    const oldRelease = getTrustedI2pdRelease(I2PD_LEGACY_VERSION, INPUT.platform, INPUT.arch)
+    const oldRelease = getTrustedI2pdRelease(version, INPUT.platform, INPUT.arch)
     const newRelease = getTrustedI2pdRelease(I2PD_PINNED_VERSION, INPUT.platform, INPUT.arch)
     assert(oldRelease)
     assert(newRelease)
@@ -212,7 +213,7 @@ async function writeTrustedGeneration(
     assert(oldInstall)
     assert.equal(
       (await readTrustedI2pdManagedInstall({ ...INPUT, basePath }))?.record.version,
-      I2PD_LEGACY_VERSION,
+      version,
     )
     await writeTrustedGeneration(basePath, newRelease, 'new trusted binary')
     assert.equal(
@@ -225,7 +226,7 @@ async function writeTrustedGeneration(
       { randomToken: () => 'fedcba9876543210fedcba9876543210' },
     )
     const restored = await readI2pdManagedInstall({ ...INPUT, basePath })
-    assert.equal(restored?.record.version, I2PD_LEGACY_VERSION)
+    assert.equal(restored?.record.version, version)
     assert.equal(restored?.binaryPath, oldInstall.binaryPath)
   } finally {
     await rm(root, { force: true, recursive: true })
@@ -611,14 +612,28 @@ await expectCode(
       (await readTrustedI2pdManagedInstall({ ...INPUT, basePath }))?.record.version,
       I2PD_LEGACY_VERSION,
     )
-    // With both installed, repair prefers the newest pinned generation.
+    // Without the pin on disk, prefer the last bounded release to the legacy one.
+    const previousRelease = getTrustedI2pdRelease(I2PD_PREVIOUS_VERSION, INPUT.platform, INPUT.arch)
+    assert(previousRelease)
+    await writeTrustedGeneration(basePath, previousRelease, 'previous trusted binary')
+    await rm(paths.currentRecordPath, { force: true })
+    assert.equal(
+      (await activateNewestTrustedI2pdGeneration({ ...INPUT, basePath }))?.record.version,
+      I2PD_PREVIOUS_VERSION,
+    )
+    // With all three installed, repair prefers the pinned generation.
     const pinnedRelease = getTrustedI2pdRelease(I2PD_PINNED_VERSION, INPUT.platform, INPUT.arch)
     assert(pinnedRelease)
     await writeTrustedGeneration(basePath, pinnedRelease, 'new trusted binary')
     await rm(paths.currentRecordPath, { force: true })
+    const newest = await activateNewestTrustedI2pdGeneration({ ...INPUT, basePath })
+    assert(newest)
+    assert.equal(newest.record.version, I2PD_PINNED_VERSION)
+    await writeFile(newest.binaryPath, 'damaged binary')
+    await rm(paths.currentRecordPath, { force: true })
     assert.equal(
       (await activateNewestTrustedI2pdGeneration({ ...INPUT, basePath }))?.record.version,
-      I2PD_PINNED_VERSION,
+      I2PD_PREVIOUS_VERSION,
     )
   } finally {
     await rm(root, { force: true, recursive: true })

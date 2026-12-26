@@ -27,6 +27,7 @@ import { runI2pdUpdateTransaction } from './i2pd-update-transaction.js';
 import {
   I2PD_SAM_MAX_REPLY_BYTES,
   isValidI2pdSamHelloReplyLine,
+  waitForI2pdSam,
 } from './i2pd-sam-protocol.js';
 import {
   prepareManagedLongLivedCommand,
@@ -46,7 +47,6 @@ const DEFAULT_SAM_PORT = 7656;
 const I2PD_BANDWIDTH_CLASS = 'X';
 
 const SAM_PROBE_TIMEOUT_MS = 2_000;
-const START_TIMEOUT_MS = 60_000;
 const START_POLL_INTERVAL_MS = 1_000;
 const STOP_TIMEOUT_MS = 10_000;
 
@@ -107,6 +107,14 @@ let legacyI2pdRendererEventsEnabled = true;
 let mutationTail: Promise<void> = Promise.resolve();
 let installInFlight: Promise<I2pdStatus> | null = null;
 let appShutdownRequested = false;
+
+// Stop uses the same queue as startup. Interrupt a readiness wait promptly
+// without racing process termination against an update or its rollback.
+let pendingStops = 0;
+
+function checkStartupRequested() {
+  if (pendingStops > 0) throw new Error('i2pd startup cancelled by a stop request.');
+}
 
 export function disableLegacyI2pdRendererEvents() {
   legacyI2pdRendererEventsEnabled = false;
@@ -291,11 +299,13 @@ function probeSamBridge(): Promise<boolean> {
     const finish = (value: boolean) => {
       if (settled) return;
       settled = true;
+      clearTimeout(timer);
       socket.destroy();
       resolve(value);
     };
 
-    socket.setTimeout(SAM_PROBE_TIMEOUT_MS);
+    // Bound the entire exchange even when a service trickles partial lines.
+    const timer = setTimeout(() => finish(false), SAM_PROBE_TIMEOUT_MS);
     socket.setNoDelay(true);
     socket.once('connect', () => {
       socket.write('HELLO VERSION MIN=3.0 MAX=3.3\n');
@@ -310,7 +320,6 @@ function probeSamBridge(): Promise<boolean> {
       if (newline === -1) return;
       finish(isValidI2pdSamHelloReplyLine(received.subarray(0, newline)));
     });
-    socket.once('timeout', () => finish(false));
     socket.once('error', () => finish(false));
     socket.once('end', () => finish(false));
     socket.once('close', () => finish(false));
@@ -403,6 +412,7 @@ async function prepareAndLaunchManagedI2pd() {
     throw new Error('Home could not safely determine whether managed i2pd is already running.');
   }
   if (appShutdownRequested) throw new Error('Home is shutting down.');
+  checkStartupRequested();
   launchI2pd(revalidated);
 }
 
@@ -652,6 +662,9 @@ async function updateAndStartImpl(restartPreviousOnFailure: boolean): Promise<I2
       return status;
     },
     restartPrevious: async () => {
+      // A stop requested during update still restores the previous record,
+      // but must not launch it again just for the queued stop to kill it.
+      if (pendingStops > 0) return;
       const restored = await startImpl(true);
       if (!restored.running || restored.mode !== 'managed' ||
         restored.version !== previous.record.version) {
@@ -673,21 +686,26 @@ export function updateAndStart(restartPreviousOnFailure: boolean): Promise<I2pdS
 }
 
 async function waitForSamReady(child: ChildProcess): Promise<I2pdStatus> {
-  const deadline = Date.now() + START_TIMEOUT_MS;
-  while (Date.now() < deadline) {
+  const ready = await waitForI2pdSam(async (remainingMs) => {
     if (currentManagedChild() !== child) {
       throw new Error('i2pd exited during startup.');
     }
-    if (await probeSamBridge()) {
-      publishProgress({
-        action: 'idle',
-        kind: 'success',
-        message: 'i2pd is running.',
-        percent: 100,
-      });
-      return await getStatus();
+    if (pendingStops > 0) {
+      // Unix i2pd can queue SIGTERM until reseeding completes. Signal now
+      // and allow the remaining startup budget for proof of exit before
+      // the update transaction attempts to restore the previous generation.
+      await terminateManagedChild(child, Math.max(STOP_TIMEOUT_MS, remainingMs));
+      checkStartupRequested();
     }
-    await new Promise((resolve) => setTimeout(resolve, START_POLL_INTERVAL_MS));
+  }, probeSamBridge);
+  if (ready) {
+    publishProgress({
+      action: 'idle',
+      kind: 'success',
+      message: 'i2pd is running.',
+      percent: 100,
+    });
+    return await getStatus();
   }
   const stopped = await terminateManagedChild(child);
   throw new Error(stopped
@@ -696,6 +714,7 @@ async function waitForSamReady(child: ChildProcess): Promise<I2pdStatus> {
 }
 
 async function startImpl(waitForReady: boolean): Promise<I2pdStatus> {
+  checkStartupRequested();
   if (appShutdownRequested) throw new Error('Home is shutting down.');
   const existing = currentManagedChild();
   if (existing) {
@@ -734,17 +753,16 @@ async function waitForObservedSamReady(
   installed: I2pdManagedInstall,
   expected: I2pdManagedProcessIdentity,
 ): Promise<I2pdStatus> {
-  const deadline = Date.now() + START_TIMEOUT_MS;
-  while (Date.now() < deadline) {
+  const ready = await waitForI2pdSam(async () => {
+    checkStartupRequested();
     const observation = await observeInstalledI2pd(installed);
     if (observation.kind !== 'owned' ||
       observation.process.pid !== expected.pid ||
       observation.process.startIdentity !== expected.startIdentity) {
       throw new Error('Managed i2pd exited or changed identity during startup.');
     }
-    if (await probeSamBridge()) return await getStatus();
-    await new Promise((resolve) => setTimeout(resolve, START_POLL_INTERVAL_MS));
-  }
+  }, probeSamBridge);
+  if (ready) return await getStatus();
   throw new Error('Managed i2pd did not complete its SAM handshake in time.');
 }
 
@@ -768,7 +786,7 @@ function waitForChildExit(child: ChildProcess, timeoutMs: number): Promise<boole
   });
 }
 
-async function terminateManagedChild(child: ChildProcess) {
+async function terminateManagedChild(child: ChildProcess, timeoutMs = STOP_TIMEOUT_MS) {
   if (!isLiveChild(child)) {
     relinquishManagedChild(child);
     return true;
@@ -777,7 +795,7 @@ async function terminateManagedChild(child: ChildProcess) {
   if (!signalSent && isLiveChild(child)) {
     throw new Error('Unable to send SIGTERM to the managed i2pd child.');
   }
-  if (!(await waitForChildExit(child, STOP_TIMEOUT_MS))) return false;
+  if (!(await waitForChildExit(child, timeoutMs))) return false;
   relinquishManagedChild(child);
   return true;
 }
@@ -851,7 +869,14 @@ async function stopImpl(): Promise<I2pdStatus> {
 }
 
 export function stop(): Promise<I2pdStatus> {
-  return runMutation(stopImpl);
+  pendingStops++;
+  return runMutation(async () => {
+    try {
+      return await stopImpl();
+    } finally {
+      pendingStops--;
+    }
+  });
 }
 
 // Core integration is best-effort: I2P is an optional fallback. It still uses
@@ -871,7 +896,7 @@ export async function startIfManaged(): Promise<void> {
 
 export async function stopIfManaged(): Promise<void> {
   try {
-    await runMutation(stopImpl);
+    await stop();
   } catch {
     // Never block Core/app shutdown on the optional I2P fallback.
   }
