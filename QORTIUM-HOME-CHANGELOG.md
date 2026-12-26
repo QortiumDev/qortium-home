@@ -32,6 +32,14 @@ both networks through explicit compatibility and security boundaries.
 - use this file as the public narrative of the application, alongside the
   technical git history
 
+## Check that desktop widgets stay on top as they open
+
+2026-12-26
+
+The desktop test now checks several times while a widget opens. This gives
+the desktop a moment to arrange its windows. The test still fails if the
+widget disappears, gets replaced or fails to stay on top.
+
 ## Offer i2pd 3.0.0-q1 and improve startup and recovery
 
 2026-12-25
