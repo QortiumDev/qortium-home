@@ -32,6 +32,12 @@ both networks through explicit compatibility and security boundaries.
 - use this file as the public narrative of the application, alongside the
   technical git history
 
+## Refresh the Node 24 definitions used to check Home
+
+2026-12-25
+
+Use Node type definitions 24.19.5 for desktop builds and tests. This leaves the runtime shipped with Home unchanged.
+
 ## Update Home code analysis to CodeQL 4.39.7
 
 2026-12-25
