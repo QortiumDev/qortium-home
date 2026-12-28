@@ -1194,7 +1194,7 @@ export const he: Record<TranslationKey, string> = {
   "home2.transportMaintenance.status.versionUnavailable": "Home לא הצליח להשוות בבטחה את גרסת ה-i2pd המותקנת. תחזוקת הנתב אינה זמינה.",
   "home2.transportMaintenance.upnp.title": "הפניית פורטים אוטומטית",
   "home2.transportMaintenance.upnp.note": "יש להפעיל את Core המנוהל כדי לבדוק את שני פורטי TCP ואת מצב ההפניה שלהם.",
-  "home2.transportMaintenance.upnp.restart": "יש להפעיל מחדש את Core כדי להחיל את השינוי ב־UPnP.",
+  "home2.transportMaintenance.upnp.restart": "יש להפעיל מחדש את Core כדי להחיל את השינויים הממתינים בהגדרות הרשת.",
   "home2.transportMaintenance.upnp.unavailable": "לא ניתן לאמת את UPnP. יש לבדוק את הגרסה ואת המצב של Core הפעיל.",
   "home2.transportMaintenance.title": "תעבורת Qortium ו-I2P",
   "qdnApps.useDefault": "שימוש בברירת המחדל",

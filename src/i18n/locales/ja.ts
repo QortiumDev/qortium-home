@@ -1194,7 +1194,7 @@ export const ja: Record<TranslationKey, string> = {
   "home2.transportMaintenance.status.versionUnavailable": "Homeはインストール済みのi2pdのバージョンを安全に比較できませんでした。ルーターのメンテナンスは利用できません。",
   "home2.transportMaintenance.upnp.title": "自動ポート転送",
   "home2.transportMaintenance.upnp.note": "管理対象の Core を起動して、両方の TCP ポートと転送状態を確認してください。",
-  "home2.transportMaintenance.upnp.restart": "UPnP の変更を適用するには Core を再起動してください。",
+  "home2.transportMaintenance.upnp.restart": "保留中のネットワーク設定の変更を適用するには、Core を再起動してください。",
   "home2.transportMaintenance.upnp.unavailable": "UPnP を確認できません。実行中の Core のバージョンと状態を確認してください。",
   "home2.transportMaintenance.title": "QortiumのトランスポートとI2P",
   "qdnApps.useDefault": "デフォルトを使用",

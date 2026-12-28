@@ -1195,7 +1195,7 @@ export const el: Record<TranslationKey, string> = {
   "home2.transportMaintenance.status.versionUnavailable": "Το Home δεν μπόρεσε να συγκρίνει με ασφάλεια την εγκατεστημένη έκδοση i2pd. Η συντήρηση δρομολογητή δεν είναι διαθέσιμη.",
   "home2.transportMaintenance.upnp.title": "Αυτόματη προώθηση θυρών",
   "home2.transportMaintenance.upnp.note": "Εκκινήστε το διαχειριζόμενο Core για να ελέγξετε τις δύο θύρες TCP και την κατάσταση προώθησης.",
-  "home2.transportMaintenance.upnp.restart": "Επανεκκινήστε το Core για να εφαρμοστεί η αλλαγή UPnP.",
+  "home2.transportMaintenance.upnp.restart": "Επανεκκινήστε το Core για να εφαρμοστούν οι εκκρεμείς αλλαγές δικτύου.",
   "home2.transportMaintenance.upnp.unavailable": "Δεν ήταν δυνατή η επαλήθευση του UPnP. Ελέγξτε την έκδοση και την κατάσταση του ενεργού Core.",
   "home2.transportMaintenance.title": "Μεταφορά Qortium και I2P",
   "qdnApps.useDefault": "Χρήση προεπιλογής",

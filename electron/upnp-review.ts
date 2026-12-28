@@ -58,23 +58,34 @@ export async function reviewUpnp(ops: Operations): Promise<Result> {
   const choices = ['Keep current settings']
   if (canEnable) choices.push('Allow both ports')
   if (review.preference) choices.push('Disable UPnP')
+  // Like the tray and close dialog, this native main-process prompt uses
+  // English. The transport panel and its notices use the renderer catalogs.
   const choice = await ops.ask({
     type: 'question', title: 'Qortium Core · UPnP', buttons: choices,
     defaultId: 0, cancelId: 0, noLink: true,
     message: 'Automatic port forwarding for this Core profile',
     detail: [
-      'On restart, Core can ask your router to let internet peers connect to this computer on both TCP ports.',
-      'Configured ports — peer ' + review.peerPort + ', data ' + review.dataPort + '.',
+      'Allowing both TCP ports lets Core ask your router to accept incoming connections from the internet.',
+      'Configured TCP ports — peer ' + review.peerPort + ', data ' + review.dataPort + '.',
       'Current router mappings reported by Core — peer ' + (review.peerMapped ? 'yes' : 'no') +
         ', data ' + (review.dataMapped ? 'yes' : 'no') + '.',
-      review.eligible ? 'Confirmed for these ports.' : !review.ipAllowed
-        ? 'Direct IP is off. I2P alone cannot open these ports.' + (review.confirmed ? ' Prior confirmation is retained.' : '')
-        : review.preference ? 'Awaiting your confirmation. No automatic forwarding yet.' : 'UPnP is off.',
-      review.restartRequired ? 'Pending changes require a restart. Current mappings may use earlier ports.' : '',
-      'Changes apply after restarting Core. Disabling UPnP clears this confirmation.',
+      review.eligible ? 'Confirmed. Core will request both mappings on its next start.' : !review.ipAllowed
+        ? 'Direct IP is off. Core will skip forwarding on its next start.' + (review.confirmed ? ' Your confirmation is retained.' : '')
+        : review.preference ? 'Awaiting confirmation. Core will skip forwarding unless you allow both ports.'
+          : 'UPnP is disabled for the next Core start.',
+      review.restartRequired ? 'Restart pending. Current mappings can still be active on earlier ports.' : '',
+      'Changes apply after restarting Core. Disabling UPnP clears confirmation. Choose Keep current settings to close without saving.',
     ].filter(Boolean).join('\n\n'),
   })
-  if (choice === 0) return { code: null, kind: 'completed', warning: null }
+  if (choice === 0) {
+    // Keep and Escape never write. Restore a deferred restart after Home
+    // reopens only if the same Core still reports that pending revision.
+    if (!review.restartRequired) return { code: null, kind: 'completed', warning: null }
+    if (!await current()) return blocked
+    const pending = parseReview(await request())
+    if (pending?.reviewId !== review.reviewId || !await current()) return blocked
+    return { code: null, kind: 'completed', warning: pending.restartRequired ? 'restart-required' : null }
+  }
   if (!Number.isInteger(choice) || choice < 1 || choice >= choices.length || !await current()) return blocked
   const confirm = canEnable && choice === 1
   const { reviewId, peerPort, dataPort } = review

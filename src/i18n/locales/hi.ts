@@ -1195,7 +1195,7 @@ export const hi: Record<TranslationKey, string> = {
   "home2.transportMaintenance.status.versionUnavailable": "Home इंस्टॉल किए गए i2pd संस्करण की सुरक्षित रूप से तुलना नहीं कर सका। राउटर रखरखाव उपलब्ध नहीं है।",
   "home2.transportMaintenance.upnp.title": "अपने आप पोर्ट फ़ॉरवर्ड करना",
   "home2.transportMaintenance.upnp.note": "दोनों TCP पोर्ट और उनकी फ़ॉरवर्डिंग की स्थिति देखने के लिए प्रबंधित Core शुरू करें।",
-  "home2.transportMaintenance.upnp.restart": "UPnP में बदलाव लागू करने के लिए Core फिर से शुरू करें।",
+  "home2.transportMaintenance.upnp.restart": "नेटवर्क के लंबित बदलाव लागू करने के लिए Core फिर से शुरू करें।",
   "home2.transportMaintenance.upnp.unavailable": "UPnP की पुष्टि नहीं हो सकी। चल रहे Core का संस्करण और स्थिति जाँचें।",
   "home2.transportMaintenance.title": "Qortium ट्रांसपोर्ट और I2P",
   "qdnApps.useDefault": "डिफॉल्ट का उपयोग करें",

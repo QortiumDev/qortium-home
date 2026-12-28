@@ -1194,7 +1194,7 @@ export const nl: Record<TranslationKey, string> = {
   "home2.transportMaintenance.status.versionUnavailable": "Home kon de geïnstalleerde i2pd-versie niet veilig vergelijken. Onderhoud van de router is niet beschikbaar.",
   "home2.transportMaintenance.upnp.title": "Automatische poortdoorschakeling",
   "home2.transportMaintenance.upnp.note": "Start de beheerde Core om beide TCP-poorten en hun doorschakelstatus te controleren.",
-  "home2.transportMaintenance.upnp.restart": "Herstart Core om de UPnP-wijziging toe te passen.",
+  "home2.transportMaintenance.upnp.restart": "Herstart Core om de openstaande netwerkwijzigingen toe te passen.",
   "home2.transportMaintenance.upnp.unavailable": "Kan UPnP niet controleren. Controleer de versie en status van de actieve Core.",
   "home2.transportMaintenance.title": "Qortium-transport en I2P",
   "qdnApps.useDefault": "Standaard gebruiken",

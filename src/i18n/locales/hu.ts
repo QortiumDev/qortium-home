@@ -1194,7 +1194,7 @@ export const hu: Record<TranslationKey, string> = {
   "home2.transportMaintenance.status.versionUnavailable": "A Home nem tudta biztonságosan összehasonlítani a telepített i2pd verziót. Az útválasztó karbantartása nem érhető el.",
   "home2.transportMaintenance.upnp.title": "Automatikus porttovábbítás",
   "home2.transportMaintenance.upnp.note": "Indítsd el a kezelt Core-t a két TCP-port és a továbbítás állapotának ellenőrzéséhez.",
-  "home2.transportMaintenance.upnp.restart": "Az UPnP módosításához indítsd újra a Core-t.",
+  "home2.transportMaintenance.upnp.restart": "A függőben lévő hálózati módosítások alkalmazásához indítsd újra a Core-t.",
   "home2.transportMaintenance.upnp.unavailable": "Az UPnP ellenőrzése sikertelen. Ellenőrizd a futó Core verzióját és állapotát.",
   "home2.transportMaintenance.title": "Qortium átvitel és I2P",
   "qdnApps.useDefault": "Alapértelmezett használata",

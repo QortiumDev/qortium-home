@@ -1194,7 +1194,7 @@ export const es: Record<TranslationKey, string> = {
   "home2.transportMaintenance.status.versionUnavailable": "Home no pudo comparar de forma segura la versión de i2pd instalada. El mantenimiento del router no está disponible.",
   "home2.transportMaintenance.upnp.title": "Reenvío automático de puertos",
   "home2.transportMaintenance.upnp.note": "Inicia el Core administrado para revisar ambos puertos TCP y su estado de reenvío.",
-  "home2.transportMaintenance.upnp.restart": "Reinicia Core para aplicar el cambio de UPnP.",
+  "home2.transportMaintenance.upnp.restart": "Reinicia Core para aplicar los cambios de red pendientes.",
   "home2.transportMaintenance.upnp.unavailable": "No se pudo verificar UPnP. Comprueba la versión y el estado del Core en ejecución.",
   "home2.transportMaintenance.title": "Transporte de Qortium e I2P",
   "qdnApps.useDefault": "Usar predeterminada",

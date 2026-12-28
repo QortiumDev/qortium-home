@@ -419,6 +419,34 @@ console.log('Home v2 transport maintenance adapter tests passed.')
     peerPort: 33001, dataPort: 33002, ipAllowed: true, preference: true, confirmed: false, eligible: false,
     peerMapped: true, dataMapped: false, restartRequired: false, reviewId: '12345678-1234-4234-8234-123456789abc',
   }
+  // Closing a review can recover a deferred restart, never submit another
+  // decision or offer a restart for a different profile or revision.
+  for (const mode of ['allowed', 'disabled', 'switched', 'changed', 'unavailable']) {
+    let closed = false
+    const calls: string[] = []
+    const allowed = mode !== 'disabled'
+    const pending = { ...initial, restartRequired: true, preference: allowed, confirmed: allowed, eligible: allowed }
+    const result = await reviewUpnp({
+      target: async () => ({ identity: closed && mode === 'switched' ? 'other' : 'original', apiKey: 'fixture' }),
+      ask: async options => {
+        assert.equal(options.cancelId, 0)
+        assert.match(options.detail!, /Restart pending/)
+        assert.match(options.detail!, allowed ? /will request both mappings/ : /disabled for the next Core start/)
+        closed = true
+        return 0
+      },
+      request: async (_url, options) => {
+        calls.push(String(options?.method))
+        if (closed && mode === 'unavailable') return new Response(null, { status: 404 })
+        if (closed && mode === 'changed') return Response.json({ ...pending, reviewId: '87654321-1234-4234-8234-123456789abc' })
+        return Response.json(pending)
+      },
+    })
+    const same = mode === 'allowed' || mode === 'disabled'
+    assert.deepEqual(calls, mode === 'switched' ? ['GET'] : ['GET', 'GET'])
+    assert.equal(result.kind, same ? 'completed' : 'blocked')
+    assert.equal(result.warning, same ? 'restart-required' : null)
+  }
   for (const mode of ['keep', 'enable', 'disable', 'changed', 'bad', 'missing', 'unsupported', 'i2p', 'lost', 'stale']) {
     let writes = 0
     let prompts = 0

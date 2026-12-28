@@ -207,6 +207,10 @@ export function useHomeV2TransportMaintenance(onCoreRefresh?: () => void) {
       if (result.outcome === 'completed' && result.warning === 'restart-required') {
         upnpRestart.current = action === 'review-upnp'
         setRestartRequired(true)
+      } else if (action === 'review-upnp' && result.outcome === 'completed' && upnpRestart.current) {
+        // A separate Core restart may have applied the saved decision.
+        upnpRestart.current = false
+        setRestartRequired(false)
       }
       if (result.outcome === 'completed') coreRefresh.current?.()
     } catch {

@@ -1194,7 +1194,7 @@ export const et: Record<TranslationKey, string> = {
   "home2.transportMaintenance.status.versionUnavailable": "Home ei suutnud paigaldatud i2pd versiooni turvaliselt võrrelda. Ruuteri hooldus pole saadaval.",
   "home2.transportMaintenance.upnp.title": "Automaatne pordisuunamine",
   "home2.transportMaintenance.upnp.note": "Käivita hallatav Core, et kontrollida mõlemat TCP-porti ja nende suunamise olekut.",
-  "home2.transportMaintenance.upnp.restart": "UPnP muudatuse rakendamiseks taaskäivita Core.",
+  "home2.transportMaintenance.upnp.restart": "Ootel võrgumuudatuste rakendamiseks taaskäivita Core.",
   "home2.transportMaintenance.upnp.unavailable": "UPnP kontroll nurjus. Kontrolli töötava Core’i versiooni ja olekut.",
   "home2.transportMaintenance.title": "Qortiumi transport ja I2P",
   "qdnApps.useDefault": "Kasuta vaikimisi",

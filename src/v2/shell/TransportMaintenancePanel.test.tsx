@@ -322,14 +322,20 @@ try {
     getTransportMaintenanceStatus: async () => runningStatus,
     runTransportMaintenanceAction: async (action, mode) => {
       reviews.push([action, mode])
-      return { ...actionResult(runningStatus), warning: 'restart-required' }
+      return { ...actionResult(runningStatus), warning: reviews.length <= 2 ? 'restart-required' : null }
     },
   }))
   assert.deepEqual(reviews, [])
   await act(async () => { button('Manage UPnP').click() })
   assert.deepEqual(reviews, [['review-upnp', null]])
-  assert.match(container.textContent ?? '', /Restart Core to apply the UPnP change/)
+  assert.match(container.textContent ?? '', /Restart Core to apply pending network changes/)
   assert.equal(hasButton('Restart Core now'), true)
+  await act(async () => { button('Manage UPnP').click() })
+  assert.match(container.textContent ?? '', /Restart Core to apply pending network changes/)
+  assert.equal(hasButton('Restart Core now'), true)
+  await act(async () => { button('Manage UPnP').click() })
+  assert.equal(hasButton('Restart Core now'), false, 'a fresh review after an external restart clears the prompt')
+  assert.deepEqual(reviews, Array(3).fill(['review-upnp', null]))
 
   const runningStartStatus = transportStatus({
     coreRuntime: 'running',

@@ -1194,7 +1194,7 @@ export const fi: Record<TranslationKey, string> = {
   "home2.transportMaintenance.status.versionUnavailable": "Home ei voinut turvallisesti verrata asennettua i2pd-versiota. Reitittimen ylläpito ei ole käytettävissä.",
   "home2.transportMaintenance.upnp.title": "Automaattinen porttiohjaus",
   "home2.transportMaintenance.upnp.note": "Käynnistä hallittu Core ja tarkista molemmat TCP-portit ja niiden ohjaustila.",
-  "home2.transportMaintenance.upnp.restart": "Ota UPnP-muutos käyttöön käynnistämällä Core uudelleen.",
+  "home2.transportMaintenance.upnp.restart": "Ota odottavat verkkoasetusten muutokset käyttöön käynnistämällä Core uudelleen.",
   "home2.transportMaintenance.upnp.unavailable": "UPnP-tilaa ei voitu tarkistaa. Tarkista käynnissä olevan Coren versio ja tila.",
   "home2.transportMaintenance.title": "Qortium-siirto ja I2P",
   "qdnApps.useDefault": "Käytä oletusta",
