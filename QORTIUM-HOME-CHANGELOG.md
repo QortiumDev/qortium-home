@@ -32,6 +32,20 @@ both networks through explicit compatibility and security boundaries.
 - use this file as the public narrative of the application, alongside the
   technical git history
 
+## Review incoming connections before forwarding ports
+
+2026-12-27
+
+In transport settings, Manage UPnP opens a desktop dialog showing the two
+configured TCP ports and whether Core reports a mapping for each. You can
+leave things as they are, authorize both ports or turn forwarding off.
+Restart Core separately to apply a change. This requires a running managed
+Core with the new confirmation API.
+
+When moving older Core settings, Home now keeps the comparison file with
+the profile it belongs to. Home also protects incomplete profiles from a
+transport edit that could otherwise remove the Previewnet defaults.
+
 ## Check that desktop widgets stay on top as they open
 
 2026-12-26

@@ -1192,6 +1192,10 @@ export const de: Record<TranslationKey, string> = {
   "home2.transportMaintenance.status.unavailable": "Der I2P-Transportstatus ist nicht verfügbar. Wartungsaktionen sind deaktiviert.",
   "home2.transportMaintenance.status.unsupported": "Von Home verwaltetes I2P ist auf diesem Gerät nicht verfügbar. Der Nur-direkt-Transport bleibt verfügbar, wenn Qortium Core gestoppt ist.",
   "home2.transportMaintenance.status.versionUnavailable": "Home konnte die installierte i2pd-Version nicht sicher vergleichen. Die Router-Wartung ist nicht verfügbar.",
+  "home2.transportMaintenance.upnp.title": "Automatische Portweiterleitung",
+  "home2.transportMaintenance.upnp.note": "Starte den verwalteten Core, um beide TCP-Ports und ihren Weiterleitungsstatus zu prüfen.",
+  "home2.transportMaintenance.upnp.restart": "Starte Core neu, um die UPnP-Änderung zu übernehmen.",
+  "home2.transportMaintenance.upnp.unavailable": "UPnP konnte nicht überprüft werden. Prüfe die Version und den Status des laufenden Core.",
   "home2.transportMaintenance.title": "Qortium-Transport und I2P",
   "qdnApps.useDefault": "Standard verwenden",
 };

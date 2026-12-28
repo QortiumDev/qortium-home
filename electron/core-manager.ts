@@ -1,4 +1,5 @@
-import { app, BrowserWindow, ipcMain, shell } from 'electron';
+import { reviewUpnp } from './upnp-review.js';
+import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron';
 import { createHash, randomBytes } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { chmod, copyFile, lstat, mkdir, open, readFile, readdir, realpath, rename, rm, stat, writeFile } from 'node:fs/promises';
@@ -11,10 +12,13 @@ import {
   ensurePreviewApiKey,
   invalidateRunningCoreApiKeyCache,
   readPreviewApiKey,
+  readLocalApiKey,
   readRunningLocalCoreApiKey,
   type RunningCoreApiKeyResult,
 } from './local-api-key.js';
 import {
+  hasOrphanComparison,
+  moveLegacySettingsPair,
   mirrorRuntimeRewardNodeIdentityToPreview,
   preserveLegacyCoreRuntimeFiles,
   preserveLegacyRewardNodeIdentity,
@@ -100,6 +104,7 @@ import {
   getCoreHelperStartArguments,
   getCoreHelperStopArguments,
   resolveCoreDescriptorPaths,
+  resolveCoreProcessPaths,
   type CoreNetworkDescriptor,
   type CoreNetworkId,
 } from './core-network-descriptor.js';
@@ -678,7 +683,7 @@ function getRuntimeEntryConflictPath(entryName: string) {
   return path.join(
     getCoreRuntimePath(),
     'migration-conflicts',
-    sanitizePathSegment(new Date().toISOString()),
+    sanitizePathSegment(new Date().toISOString()) + '-' + randomBytes(6).toString('hex'),
     entryName,
   );
 }
@@ -697,6 +702,13 @@ async function moveRuntimeEntries(sourcePath: string, destinationPath: string) {
 
   for (const entryName of CORE_DESCRIPTOR.storage.runtimeEntryNames) {
     const sourceEntryPath = path.join(sourcePath, entryName);
+
+    if (entryName.startsWith('settings-preview-') && entryName.endsWith('-local.json')) {
+      await moveLegacySettingsPair(
+        sourceEntryPath, path.join(destinationPath, entryName), getRuntimeEntryConflictPath(entryName),
+      );
+      continue;
+    }
 
     if (!existsSync(sourceEntryPath)) {
       continue;
@@ -4139,7 +4151,7 @@ async function readQortiumTransportSettingsSnapshot(
   try {
     before = await lstat(settingsPath);
   } catch (error) {
-    return filesystemErrorCode(error) === 'ENOENT'
+    return filesystemErrorCode(error) === 'ENOENT' && !await hasOrphanComparison(settingsPath).catch(() => true)
       ? {
           exists: false,
           fingerprint: 'missing',
@@ -4421,6 +4433,16 @@ async function startCore(options: CoreLifecycleOptions = {}) {
   }
 
   await ensureInstalledCoreRuntimeChain(installedCore, { recordIfMissing: true });
+
+  // Older stopped-mode edits could create only allowedTransports alongside an
+  // orphaned comparison. Merging this pair would remove the preview chain and
+  // ports. Preserve both inputs and ask for reconciliation, never infer consent.
+  const profile = await readQortiumTransportSettingsSnapshot(installedCore.runtimePath);
+  if (profile.kind === 'known' && profile.exists &&
+      Object.keys(profile.settings).every(key => key === 'allowedTransports') &&
+      await hasOrphanComparison(transportSettingsPath(installedCore.runtimePath))) {
+    throw new Error('Incomplete Core profile. Reconcile the local settings and template snapshot before starting Core.');
+  }
 
   // Bring up the managed I2P router (if installed) before Core, so its SAM bridge
   // is ready when Core looks for it. Best-effort — never blocks Core startup.
@@ -4743,9 +4765,7 @@ function qortalPlatformRuntimeOverrides(): Partial<QortalCoreRuntimeOperations> 
   };
 }
 
-async function observeQortiumMaintenanceRuntimeState(): Promise<'running' | 'stopped' | 'unknown'> {
-  if ((await fetchLocalCoreStatus()).running) return 'running';
-
+async function inspectQortiumListener() {
   let listener;
   if (process.platform === 'linux') {
     listener = await observeCoreListenerOwners(CORE_DESCRIPTOR.processProbe.apiPort);
@@ -4757,30 +4777,27 @@ async function observeQortiumMaintenanceRuntimeState(): Promise<'running' | 'sto
       platform: process.platform,
       resourcesPath: process.resourcesPath,
     });
-    if (resolution.kind !== 'resolved') return 'unknown';
+    if (resolution.kind !== 'resolved') return null;
     if (process.platform === 'win32') {
-      if (process.arch !== 'x64') return 'unknown';
+      if (process.arch !== 'x64') return null;
       listener = await observeWindowsCoreListenerOwners(CORE_DESCRIPTOR.processProbe.apiPort, {
         helperPath: resolution.executablePath,
       });
     } else {
-      if (process.arch !== 'x64' && process.arch !== 'arm64') return 'unknown';
+      if (process.arch !== 'x64' && process.arch !== 'arm64') return null;
       listener = await observeMacosCoreListenerOwners(CORE_DESCRIPTOR.processProbe.apiPort, {
         arch: process.arch,
         helperPath: resolution.executablePath,
       });
     }
   } else {
-    return 'unknown';
+    return null;
   }
 
-  if (listener.kind === 'owners') return 'running';
-  if (listener.kind !== 'absent') return 'unknown';
+  return listener;
+}
 
-  const installed = await readInstalledCoreMetadataForHomeV2UpdateDiscovery();
-  if (!installed) return 'stopped';
-  if (!isApprovedQortiumTransportCoreTarget(installed)) return 'unknown';
-
+async function inspectQortiumProcesses(installed: InstalledCore) {
   let processes;
   if (process.platform === 'linux') {
     processes = await observeCurrentUserQortalProcesses({ selectedJarPath: installed.jarPath });
@@ -4792,15 +4809,15 @@ async function observeQortiumMaintenanceRuntimeState(): Promise<'running' | 'sto
       platform: process.platform,
       resourcesPath: process.resourcesPath,
     });
-    if (resolution.kind !== 'resolved') return 'unknown';
+    if (resolution.kind !== 'resolved') return null;
     if (process.platform === 'win32') {
-      if (process.arch !== 'x64') return 'unknown';
+      if (process.arch !== 'x64') return null;
       processes = await observeWindowsQortalProcesses({
         helperPath: resolution.executablePath,
         selectedJarPath: installed.jarPath,
       });
     } else {
-      if (process.arch !== 'x64' && process.arch !== 'arm64') return 'unknown';
+      if (process.arch !== 'x64' && process.arch !== 'arm64') return null;
       processes = await observeMacosQortalProcesses({
         arch: process.arch,
         helperPath: resolution.executablePath,
@@ -4809,6 +4826,49 @@ async function observeQortiumMaintenanceRuntimeState(): Promise<'running' | 'sto
     }
   }
 
+  return processes;
+}
+
+export async function reviewManagedUpnp() {
+  return reviewUpnp({
+    request: fetch,
+    ask: async (options) => (await dialog.showMessageBox(options)).response,
+    target: async () => {
+      const installed = await readInstalledCoreMetadataForHomeV2UpdateDiscovery();
+      if (!installed || !isApprovedQortiumTransportCoreTarget(installed)) return null;
+      const listener = await inspectQortiumListener();
+      if (listener?.kind !== 'owners' || listener.pids.length !== 1) return null;
+      const observation = await inspectQortiumProcesses(installed);
+      if (observation?.kind !== 'observed') return null;
+      const owner = observation.processes.find(p => p.pid === listener.pids[0]);
+      if (owner?.classification.kind !== 'qortal-direct-jar' || !owner.classification.selected) return null;
+      const paths = resolveCoreProcessPaths(CORE_DESCRIPTOR, owner.argv, owner.canonicalCwd);
+      if (!paths || normalizeFilesystemPath(paths.settingsPath) !==
+          normalizeFilesystemPath(transportSettingsPath(installed.runtimePath))) return null;
+      const local = await readQortiumTransportSettingsSnapshot(installed.runtimePath);
+      if (local.kind !== 'known' || !local.exists || local.settings.userPath != null) return null;
+      const apiKey = readLocalApiKey(CORE_DESCRIPTOR, installed.runtimePath, { access: 'read-only' })?.apiKey;
+      if (!apiKey) return null;
+      return { identity: JSON.stringify([installed.jarPath, installed.runtimePath, installed.digest,
+        owner.pid, owner.startIdentity]), apiKey };
+    },
+  });
+}
+
+async function observeQortiumMaintenanceRuntimeState(): Promise<'running' | 'stopped' | 'unknown'> {
+  if ((await fetchLocalCoreStatus()).running) return 'running';
+
+  const listener = await inspectQortiumListener();
+  if (!listener) return 'unknown';
+  if (listener.kind === 'owners') return 'running';
+  if (listener.kind !== 'absent') return 'unknown';
+
+  const installed = await readInstalledCoreMetadataForHomeV2UpdateDiscovery();
+  if (!installed) return 'stopped';
+  if (!isApprovedQortiumTransportCoreTarget(installed)) return 'unknown';
+
+  const processes = await inspectQortiumProcesses(installed);
+  if (!processes) return 'unknown';
   if (processes.kind !== 'observed') return 'unknown';
   return processes.processes.some((candidate) =>
     candidate.classification.kind === 'qortal-direct-jar' && candidate.classification.selected)

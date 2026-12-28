@@ -1,6 +1,7 @@
 import { app, ipcMain } from 'electron'
 import {
   requireCoreManagerEntry,
+  reviewManagedUpnp,
   revealHomeV2CoreInstall,
   setHomeV2CoreProgressListener,
 } from './core-manager.js'
@@ -187,6 +188,7 @@ export function registerHomeV2CoreManagerBridgeIpcHandlers() {
       inspectRouter: inspectI2pdMaintenance,
       installRouter: installI2pd,
       resolveManager: () => requireCoreManagerEntry('qortium'),
+      reviewUpnp: reviewManagedUpnp,
       revealManagedRouter: revealHomeV2ManagedI2pd,
       startRouter: startI2pd,
       stopManagedRouter: stopI2pdIfManaged,

@@ -208,6 +208,7 @@ try {
     },
   }))
   assert.equal(container.querySelector('[data-home-v2-transport-maintenance="desktop"]') !== null, true)
+  assert.equal(container.querySelector<HTMLButtonElement>('[data-home-v2-review-upnp]')?.disabled, true)
   assert.match(container.textContent ?? '', /verified local I2P router/)
   assert.deepEqual(
     [...container.querySelectorAll('option')].map((option) => option.textContent?.trim()),
@@ -315,6 +316,20 @@ try {
   assert.doesNotMatch(container.textContent ?? '', /Stop Qortium Core before applying/)
   assert.match(container.textContent ?? '', /Stop Qortium Core to install or update its I2P router/)
   assert.equal(hasButton('Install and start I2P router'), false)
+
+  const reviews: unknown[] = []
+  await render(client({
+    getTransportMaintenanceStatus: async () => runningStatus,
+    runTransportMaintenanceAction: async (action, mode) => {
+      reviews.push([action, mode])
+      return { ...actionResult(runningStatus), warning: 'restart-required' }
+    },
+  }))
+  assert.deepEqual(reviews, [])
+  await act(async () => { button('Manage UPnP').click() })
+  assert.deepEqual(reviews, [['review-upnp', null]])
+  assert.match(container.textContent ?? '', /Restart Core to apply the UPnP change/)
+  assert.equal(hasButton('Restart Core now'), true)
 
   const runningStartStatus = transportStatus({
     coreRuntime: 'running',

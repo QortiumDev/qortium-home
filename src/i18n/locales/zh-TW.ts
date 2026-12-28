@@ -1192,6 +1192,10 @@ export const zhTW: Record<TranslationKey, string> = {
   "home2.transportMaintenance.status.unavailable": "無法使用 I2P 傳輸狀態。維護操作已停用。",
   "home2.transportMaintenance.status.unsupported": "此裝置無法使用由 Home 管理的 I2P。在 Qortium Core 停止時，仍可使用僅直連的傳輸。",
   "home2.transportMaintenance.status.versionUnavailable": "Home 無法安全地比較已安裝的 i2pd 版本。無法進行路由器維護。",
+  "home2.transportMaintenance.upnp.title": "自動連接埠轉送",
+  "home2.transportMaintenance.upnp.note": "啟動受管理的 Core，查看兩個 TCP 連接埠及其轉送狀態。",
+  "home2.transportMaintenance.upnp.restart": "重新啟動 Core 以套用 UPnP 變更。",
+  "home2.transportMaintenance.upnp.unavailable": "無法驗證 UPnP。請檢查執行中 Core 的版本和狀態。",
   "home2.transportMaintenance.title": "Qortium 傳輸與 I2P",
   "qdnApps.useDefault": "使用預設值",
 };

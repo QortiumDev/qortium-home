@@ -1192,6 +1192,10 @@ export const sv: Record<TranslationKey, string> = {
   "home2.transportMaintenance.status.unavailable": "Statusen för I2P-transporten är inte tillgänglig. Underhållsåtgärder är inaktiverade.",
   "home2.transportMaintenance.status.unsupported": "Home-hanterad I2P är inte tillgänglig på den här enheten. Endast direkt transport är fortfarande tillgänglig när Qortium Core är stoppad.",
   "home2.transportMaintenance.status.versionUnavailable": "Home kunde inte jämföra den installerade i2pd-versionen på ett säkert sätt. Routerunderhåll är inte tillgängligt.",
+  "home2.transportMaintenance.upnp.title": "Automatisk portvidarebefordran",
+  "home2.transportMaintenance.upnp.note": "Starta den hanterade Core för att kontrollera båda TCP-portarna och deras vidarebefordran.",
+  "home2.transportMaintenance.upnp.restart": "Starta om Core för att tillämpa UPnP-ändringen.",
+  "home2.transportMaintenance.upnp.unavailable": "Det gick inte att kontrollera UPnP. Kontrollera version och status för Core som körs.",
   "home2.transportMaintenance.title": "Qortium-transport och I2P",
   "qdnApps.useDefault": "Använd standard",
 };

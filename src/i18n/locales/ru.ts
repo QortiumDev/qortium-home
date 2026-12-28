@@ -1192,6 +1192,10 @@ export const ru: Record<TranslationKey, string> = {
   "home2.transportMaintenance.status.unavailable": "Статус транспорта I2P недоступен. Действия обслуживания отключены.",
   "home2.transportMaintenance.status.unsupported": "Управляемый Home I2P недоступен на этом устройстве. Транспорт «только прямое» остаётся доступным, когда Qortium Core остановлен.",
   "home2.transportMaintenance.status.versionUnavailable": "Home не удалось безопасно сравнить установленную версию i2pd. Обслуживание маршрутизатора недоступно.",
+  "home2.transportMaintenance.upnp.title": "Автоматическая переадресация портов",
+  "home2.transportMaintenance.upnp.note": "Запустите управляемый Core, чтобы проверить оба TCP-порта и состояние переадресации.",
+  "home2.transportMaintenance.upnp.restart": "Перезапустите Core, чтобы применить изменение UPnP.",
+  "home2.transportMaintenance.upnp.unavailable": "Не удалось проверить UPnP. Проверьте версию и состояние работающего Core.",
   "home2.transportMaintenance.title": "Транспорт Qortium и I2P",
   "qdnApps.useDefault": "По умолчанию",
 };

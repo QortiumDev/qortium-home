@@ -18,6 +18,7 @@ export type HomeV2TransportMaintenanceAdapterOperations = Readonly<{
   inspectRouter: () => Promise<I2pdMaintenanceInspection>
   installRouter: () => Promise<unknown>
   resolveManager: () => CoreManagerEntry
+  reviewUpnp: HomeV2TransportMaintenanceDependencies['reviewUpnp']
   revealManagedRouter: () => Promise<boolean>
   startRouter: () => Promise<unknown>
   stopManagedRouter: () => Promise<void>
@@ -443,6 +444,7 @@ export function createHomeV2TransportMaintenanceDependencies(
     acquireInteractiveLease: operations.acquireInteractiveLease,
     ensureRouter: async () => await ensureRouter(operations),
     readStatus: async () => await readStatus(operations),
+    reviewUpnp: operations.reviewUpnp,
     revealRouterFolder: async () => {
       // Opening a folder mutates nothing, so there is no lease, no core guard
       // and nothing to confirm afterwards -- only whether a folder was opened.

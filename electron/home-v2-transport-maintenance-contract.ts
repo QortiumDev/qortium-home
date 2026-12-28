@@ -83,6 +83,7 @@ export type HomeV2TransportMaintenanceStatus = {
 
 export type HomeV2TransportMaintenanceAction =
   | 'ensure-router'
+  | 'review-upnp'
   | 'reveal-router'
   | 'set-mode'
   | 'set-mode-live'
@@ -146,6 +147,7 @@ export type HomeV2TransportMaintenanceDependencies = {
   readonly acquireInteractiveLease: () => HomeV2TransportMaintenanceLease | null
   readonly ensureRouter: () => Promise<HomeV2TransportMaintenanceDependencyResult>
   readonly readStatus: () => Promise<unknown>
+  readonly reviewUpnp: () => Promise<HomeV2TransportMaintenanceDependencyResult>
   readonly revealRouterFolder: () => Promise<HomeV2TransportMaintenanceDependencyResult>
   readonly setStoppedCoreTransportMode: (
     mode: Exclude<HomeV2TransportMode, 'unknown'>,
@@ -410,13 +412,13 @@ function normalizeMutationRequest(value: unknown): MutationRequest {
     'action', 'network', 'revision', 'schema', 'transportMode',
   ]) || value.schema !== 'home-v2-transport-maintenance-mutation-request' ||
     value.revision !== 1 || value.network !== 'qortium' ||
-    (value.action !== 'ensure-router' && value.action !== 'reveal-router' &&
+    (value.action !== 'ensure-router' && value.action !== 'reveal-router' && value.action !== 'review-upnp' &&
       value.action !== 'set-mode' && value.action !== 'set-mode-live' &&
       value.action !== 'stop-router' && value.action !== 'update-router') ||
     !(value.transportMode === null || (
       MODES.has(value.transportMode as HomeV2TransportMode) && value.transportMode !== 'unknown'
     )) ||
-    ((value.action === 'ensure-router' || value.action === 'reveal-router' ||
+    ((value.action === 'ensure-router' || value.action === 'reveal-router' || value.action === 'review-upnp' ||
       value.action === 'stop-router' || value.action === 'update-router') &&
       value.transportMode !== null) ||
     ((value.action === 'set-mode' || value.action === 'set-mode-live') &&
@@ -439,6 +441,10 @@ function preflightCode(
   if (status.core.install === 'missing') return 'core-install-missing'
   if (status.core.install === 'unknown') return 'status-unavailable'
   if (status.core.runtime === 'unknown') return 'core-runtime-unknown'
+
+  if (request.action === 'review-upnp') {
+    return status.core.runtime === 'running' ? null : 'core-runtime-not-running'
+  }
 
   // Opening a folder changes nothing, so it is gated only on there BEING a
   // managed folder -- not on the core being stopped, which the mutating actions
@@ -548,7 +554,10 @@ function mappedDependencyResult(
   const normalized = normalizeDependencyResult(value)
   if (!normalized) return actionResult(status, 'failed', 'operation-failed')
   if (normalized.kind === 'completed') {
-    const confirmed = request.action === 'reveal-router'
+    const confirmed = request.action === 'review-upnp'
+      // The native dialog verifies the decision against Core, independent of I2P.
+      ? true
+      : request.action === 'reveal-router'
       // Nothing in the status changes when a folder is opened, so there is
       // nothing to confirm against. The main process already reported whether it
       // opened one.
@@ -614,7 +623,9 @@ export function createHomeV2TransportMaintenanceService(
 
         let dependencyResult: unknown
         try {
-          dependencyResult = request.action === 'reveal-router'
+          dependencyResult = request.action === 'review-upnp'
+            ? await dependencies.reviewUpnp()
+            : request.action === 'reveal-router'
             ? await dependencies.revealRouterFolder()
             : request.action === 'ensure-router'
             ? await dependencies.ensureRouter()

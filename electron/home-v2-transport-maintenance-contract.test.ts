@@ -90,7 +90,7 @@ function statusRequest(extra: Record<string, unknown> = {}) {
 }
 
 function mutationRequest(
-  action: 'ensure-router' | 'reveal-router' | 'set-mode' | 'set-mode-live' |
+  action: 'ensure-router' | 'review-upnp' | 'reveal-router' | 'set-mode' | 'set-mode-live' |
     'stop-router' | 'update-router',
   transportMode: Exclude<HomeV2TransportMode, 'unknown'> | null,
   extra: Record<string, unknown> = {},
@@ -110,6 +110,7 @@ function dependencies(overrides: Partial<HomeV2TransportMaintenanceDependencies>
     acquireInteractiveLease: () => ({ release() {} }),
     ensureRouter: async () => ({ code: null, kind: 'completed', warning: null } as const),
     readStatus: async () => status(),
+    reviewUpnp: async () => ({ code: null, kind: 'completed', warning: null } as const),
     revealRouterFolder: async () => ({ code: null, kind: 'completed' as const, warning: null }),
     setStoppedCoreTransportMode: async () => ({
       code: null,
@@ -661,3 +662,20 @@ for (const [dependencyResult, outcome, code] of [
 
 
 console.log('Home v2 transport maintenance contract tests passed.')
+
+{
+  let calls = 0
+  let running = false
+  const service = createHomeV2TransportMaintenanceService(dependencies({
+    readStatus: async () => status({ coreRuntime: running ? 'running' : 'stopped' }),
+    reviewUpnp: async () => { calls++; return { code: null, kind: 'completed', warning: 'restart-required' } },
+  }))
+  await assert.rejects(service.runAction(mutationRequest('review-upnp', 'direct-only')))
+  await assert.rejects(service.runAction(mutationRequest('review-upnp', null, { decision: 'confirm' })))
+  assert.equal((await service.runAction(mutationRequest('review-upnp', null))).code, 'core-runtime-not-running')
+  assert.equal(calls, 0)
+  running = true
+  const result = await service.runAction(mutationRequest('review-upnp', null))
+  assert.equal(result.warning, 'restart-required')
+  assert.equal(calls, 1)
+}

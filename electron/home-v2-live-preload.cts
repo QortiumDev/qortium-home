@@ -325,7 +325,7 @@ contextBridge.exposeInMainWorld('homeV2CoreManagers', {
       schema: 'home-v2-transport-maintenance-request',
     }),
   runTransportMaintenanceAction: (
-    action: 'ensure-router' | 'reveal-router' | 'set-mode' | 'set-mode-live' |
+    action: 'ensure-router' | 'review-upnp' | 'reveal-router' | 'set-mode' | 'set-mode-live' |
       'stop-router' | 'update-router',
     transportMode: 'direct-and-i2p' | 'direct-only' | 'i2p-only' | null,
   ) => ipcRenderer.invoke('home-v2-core-manager:runTransportMaintenanceAction', {
