@@ -32,6 +32,12 @@ both networks through explicit compatibility and security boundaries.
 - use this file as the public narrative of the application, alongside the
   technical git history
 
+## Restore Copy text in desktop previews
+
+2026-12-28
+
+Copy the original text from a desktop preview, including long files and formatted documents, without changing the current selection or granting clipboard permissions.
+
 ## Update syntax highlighting in the code viewer
 
 2026-12-28

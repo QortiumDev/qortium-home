@@ -153,6 +153,27 @@ export function RichPreviewBody({ kind, text }: { kind: RichPreviewKind; text: s
   return <>{kind === 'json' || kind === 'markdown' ? <p role="status">{t('home2.richPreview.sourceFallback')}</p> : null}<pre><code>{kind === 'code' && highlight?.text === text ? highlight.nodes : renderPreviewSourceLines(text)}</code></pre></>
 }
 
+// Desktop denies navigator clipboard permissions. Copy the original source
+// during this click, without raising the address bridge limit or selecting
+// formatted markup. Leave the browser/Android clipboard path unchanged.
+async function copyPreviewText(text: string) {
+  if (!window.homeV2Clipboard) return navigator.clipboard.writeText(text)
+
+  let wrote = false
+  const copy = (event: ClipboardEvent) => {
+    if (!event.clipboardData) return
+    event.clipboardData.setData('text/plain', text)
+    event.preventDefault()
+    wrote = true
+  }
+  document.addEventListener('copy', copy)
+  try {
+    if (!document.execCommand('copy') || !wrote) throw new Error('Clipboard copy is unavailable.')
+  } finally {
+    document.removeEventListener('copy', copy)
+  }
+}
+
 export function HomeV2RichPreview({ kind, url, loadBytes, position, scrollRef }: {
   position?: ViewerPosition
   scrollRef?: RefObject<HTMLElement | null>
@@ -195,7 +216,7 @@ export function HomeV2RichPreview({ kind, url, loadBytes, position, scrollRef }:
   return <section className="home-v2-rich-preview" aria-label={kind} data-rich-preview={kind}>
     <div className="home-v2-rich-preview__toolbar"><span>{kind === 'text' ? t('docViewer.format.txt') : t(`viewer.type.${kind}`)}</span><button type="button" disabled={current?.text === undefined} onClick={() => {
       if (current?.text === undefined) return
-      void Promise.resolve().then(() => navigator.clipboard.writeText(current.text!)).then(() => setCopyStatus(t('common.copied'))).catch(() => setCopyStatus(t('common.copyFailed')))
+      void copyPreviewText(current.text).then(() => setCopyStatus(t('common.copied'))).catch(() => setCopyStatus(t('common.copyFailed')))
     }}>{t('viewer.copyText')}</button><span role="status">{copyStatus}</span></div>
     {kind === 'markdown' ? <p>{t('home2.richPreview.inertLinks')}</p> : null}
     {!current ? <p role="status">{t('viewer.preview.loading')}</p> : current.error ? <p role="alert">{current.error}</p> : <RichPreviewBody kind={kind} text={current.text!} />}
