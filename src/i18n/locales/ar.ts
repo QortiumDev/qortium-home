@@ -1192,6 +1192,10 @@ export const ar: Record<TranslationKey, string> = {
   "home2.transportMaintenance.status.unavailable": "حالة نقل I2P غير متاحة. إجراءات الصيانة معطّلة.",
   "home2.transportMaintenance.status.unsupported": "I2P المُدار بواسطة Home غير متاح على هذا الجهاز. يبقى النقل المباشر فقط متاحًا عندما يكون Qortium Core متوقفًا.",
   "home2.transportMaintenance.status.versionUnavailable": "تعذّر على Home مقارنة إصدار i2pd المثبّت بأمان. صيانة الموجّه غير متاحة.",
+  "home2.transportMaintenance.upnp.title": "إعادة توجيه المنافذ تلقائيًا",
+  "home2.transportMaintenance.upnp.note": "شغّل Core المُدار لمراجعة منفذي TCP وحالة إعادة توجيههما.",
+  "home2.transportMaintenance.upnp.restart": "أعد تشغيل Core لتطبيق تغييرات الشبكة المعلّقة.",
+  "home2.transportMaintenance.upnp.unavailable": "تعذر التحقق من UPnP. تحقق من إصدار Core قيد التشغيل وحالته.",
   "home2.transportMaintenance.title": "نقل Qortium وI2P",
   "qdnApps.useDefault": "استخدام الافتراضي",
 };

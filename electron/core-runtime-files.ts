@@ -1,3 +1,4 @@
+import { movePath } from './filesystem-move.js';
 import { constants, existsSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
 import { chmod, cp, link, lstat, mkdir, open, readdir, rm } from 'node:fs/promises';
@@ -361,4 +362,42 @@ export async function preserveLegacyCoreRuntimeFiles(previewPath: string, runtim
   await preserveLegacyRewardNodeIdentity(previewPath, runtimePath);
   await copyLegacyInstallListsToRuntime(previewPath, runtimePath);
   await copyLegacyInstallWalletsToRuntime(previewPath, runtimePath);
+}
+
+function comparisonFile(settingsFile: string) {
+  return settingsFile.replace(/\.json$/, '.template.json');
+}
+
+/** Keep each legacy settings file with its own comparison base. In particular,
+ * never attach a snapshot left at the destination to an incoming local file. */
+export async function moveLegacySettingsPair(source: string, destination: string, conflict: string) {
+  const sourceSnapshot = comparisonFile(source);
+  const destinationSnapshot = comparisonFile(destination);
+  const hasLocal = existsSync(source);
+  const hasSnapshot = existsSync(sourceSnapshot);
+  if (!hasLocal && !hasSnapshot) return;
+
+  if (!hasLocal || existsSync(destination)) {
+    if (hasLocal) await movePath(source, conflict);
+    if (hasSnapshot) await movePath(sourceSnapshot, comparisonFile(conflict));
+    return;
+  }
+
+  if (existsSync(destinationSnapshot)) {
+    await movePath(destinationSnapshot, comparisonFile(conflict));
+  }
+  await movePath(source, destination);
+  if (hasSnapshot) await movePath(sourceSnapshot, destinationSnapshot);
+}
+
+/** A transport-only file written over a missing profile with a surviving
+ * snapshot would tell MergeSettings to delete every other preview setting. */
+export async function hasOrphanComparison(settingsFile: string) {
+  try {
+    await lstat(comparisonFile(settingsFile));
+    return true;
+  } catch (error) {
+    if (isMissingPathError(error)) return false;
+    throw error;
+  }
 }

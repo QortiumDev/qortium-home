@@ -1192,6 +1192,10 @@ export const ko: Record<TranslationKey, string> = {
   "home2.transportMaintenance.status.unavailable": "I2P 전송 상태를 사용할 수 없습니다. 유지 관리 작업이 비활성화되었습니다.",
   "home2.transportMaintenance.status.unsupported": "이 기기에서는 Home 관리형 I2P를 사용할 수 없습니다. Qortium Core가 중지된 상태에서는 직접 전용 전송을 계속 사용할 수 있습니다.",
   "home2.transportMaintenance.status.versionUnavailable": "Home이 설치된 i2pd 버전을 안전하게 비교하지 못했습니다. 라우터 유지 관리를 사용할 수 없습니다.",
+  "home2.transportMaintenance.upnp.title": "자동 포트 전달",
+  "home2.transportMaintenance.upnp.note": "관리되는 Core를 시작하여 두 TCP 포트와 전달 상태를 확인하세요.",
+  "home2.transportMaintenance.upnp.restart": "보류 중인 네트워크 변경 사항을 적용하려면 Core를 다시 시작하세요.",
+  "home2.transportMaintenance.upnp.unavailable": "UPnP를 확인할 수 없습니다. 실행 중인 Core의 버전과 상태를 확인하세요.",
   "home2.transportMaintenance.title": "Qortium 전송 및 I2P",
   "qdnApps.useDefault": "기본값 사용",
 };

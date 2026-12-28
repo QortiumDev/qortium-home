@@ -24,6 +24,10 @@ export function transportActionMessage(
   action: HomeV2TransportMaintenanceAction,
   result: HomeV2TransportMaintenanceActionResult,
 ) {
+  if (action === 'review-upnp') {
+    if (result.outcome !== 'completed') return t('home2.transportMaintenance.upnp.unavailable')
+    return result.warning ? t('home2.transportMaintenance.upnp.restart') : ''
+  }
   if (result.outcome === 'completed') {
     if (result.warning === 'restart-required') {
       return t('home2.transportMaintenance.action.modeSavedRestartRequired')
@@ -117,6 +121,7 @@ export function useHomeV2TransportMaintenance(onCoreRefresh?: () => void) {
   // Set when a live mode write succeeded: the node stored the value but will
   // not use it until it restarts, and restarting is the user's decision.
   const [restartRequired, setRestartRequired] = useState(false)
+  const upnpRestart = useRef(false)
   // Install progress for the managed router. The one push channel here; the
   // rest of this surface polls, and a percentage that arrives on the next
   // tick is not progress.
@@ -162,6 +167,7 @@ export function useHomeV2TransportMaintenance(onCoreRefresh?: () => void) {
     setInitialLoadFailed(false)
     setStale(false)
     setRestartRequired(false)
+    upnpRestart.current = false
     setProgress(null)
     void refresh()
     const interval = window.setInterval(() => void refresh(), 30_000)
@@ -196,12 +202,15 @@ export function useHomeV2TransportMaintenance(onCoreRefresh?: () => void) {
       setStatus(result.status)
       setSelectedMode(result.status.transportMode === 'unknown' ? null : result.status.transportMode)
       setStale(false)
-      setNotice({
-        error: result.outcome !== 'completed',
-        message: transportActionMessage(action, result),
-      })
+      const message = transportActionMessage(action, result)
+      setNotice(message ? { error: result.outcome !== 'completed', message } : null)
       if (result.outcome === 'completed' && result.warning === 'restart-required') {
+        upnpRestart.current = action === 'review-upnp'
         setRestartRequired(true)
+      } else if (action === 'review-upnp' && result.outcome === 'completed' && upnpRestart.current) {
+        // A separate Core restart may have applied the saved decision.
+        upnpRestart.current = false
+        setRestartRequired(false)
       }
       if (result.outcome === 'completed') coreRefresh.current?.()
     } catch {
@@ -259,7 +268,10 @@ export function useHomeV2TransportMaintenance(onCoreRefresh?: () => void) {
         throw new Error('Core start was not confirmed.')
       }
       setRestartRequired(false)
-      setNotice({ error: false, message: t('home2.transportMaintenance.action.restarted') })
+      setNotice({ error: false, message: upnpRestart.current
+        ? 'Qortium Core · ' + t('core.runtimeRunning')
+        : t('home2.transportMaintenance.action.restarted') })
+      upnpRestart.current = false
       coreRefresh.current?.()
     } catch {
       if (!disposed.current && sequence === requestSequence.current) {

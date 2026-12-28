@@ -1191,6 +1191,10 @@ export const en = {
   "home2.transportMaintenance.status.unavailable": "I2P transport status is unavailable. Maintenance actions are disabled.",
   "home2.transportMaintenance.status.unsupported": "Home-managed I2P is unavailable on this device. Direct-only transport remains available when Qortium Core is stopped.",
   "home2.transportMaintenance.status.versionUnavailable": "Home could not safely compare the installed i2pd version. Router maintenance is unavailable.",
+  "home2.transportMaintenance.upnp.title": "Automatic port forwarding",
+  "home2.transportMaintenance.upnp.note": "Start the managed Core to review both TCP ports and their mapping status.",
+  "home2.transportMaintenance.upnp.restart": "Restart Core to apply pending network changes.",
+  "home2.transportMaintenance.upnp.unavailable": "Could not verify UPnP. Check the running Core version and status before trying again.",
   "home2.transportMaintenance.title": "Qortium transport and I2P",
   "qdnApps.useDefault": "Use default",
 } as const;

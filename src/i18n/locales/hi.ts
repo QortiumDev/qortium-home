@@ -1193,6 +1193,10 @@ export const hi: Record<TranslationKey, string> = {
   "home2.transportMaintenance.status.unavailable": "I2P ट्रांसपोर्ट स्थिति उपलब्ध नहीं है। रखरखाव कार्रवाइयां अक्षम हैं।",
   "home2.transportMaintenance.status.unsupported": "इस डिवाइस पर Home द्वारा प्रबंधित I2P उपलब्ध नहीं है। Qortium Core रुके होने पर केवल-प्रत्यक्ष ट्रांसपोर्ट उपलब्ध रहता है।",
   "home2.transportMaintenance.status.versionUnavailable": "Home इंस्टॉल किए गए i2pd संस्करण की सुरक्षित रूप से तुलना नहीं कर सका। राउटर रखरखाव उपलब्ध नहीं है।",
+  "home2.transportMaintenance.upnp.title": "अपने आप पोर्ट फ़ॉरवर्ड करना",
+  "home2.transportMaintenance.upnp.note": "दोनों TCP पोर्ट और उनकी फ़ॉरवर्डिंग की स्थिति देखने के लिए प्रबंधित Core शुरू करें।",
+  "home2.transportMaintenance.upnp.restart": "नेटवर्क के लंबित बदलाव लागू करने के लिए Core फिर से शुरू करें।",
+  "home2.transportMaintenance.upnp.unavailable": "UPnP की पुष्टि नहीं हो सकी। चल रहे Core का संस्करण और स्थिति जाँचें।",
   "home2.transportMaintenance.title": "Qortium ट्रांसपोर्ट और I2P",
   "qdnApps.useDefault": "डिफॉल्ट का उपयोग करें",
 };

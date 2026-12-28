@@ -14,6 +14,8 @@ import {
 import os from 'node:os';
 import path from 'node:path';
 import {
+  hasOrphanComparison,
+  moveLegacySettingsPair,
   mirrorRuntimeRewardNodeIdentityToPreview,
   preserveLegacyCoreRuntimeFiles,
   preserveLegacyRewardNodeIdentity,
@@ -375,3 +377,36 @@ await withPaths('reward-identity-mirror-conflict', async (paths) => {
 }
 
 console.log('Core runtime file tests passed.');
+
+{
+  const root = mkdtempSync(path.join(os.tmpdir(), 'qortium-settings-move-'));
+  try {
+    const local = path.join(root, 'profile.json');
+    const from = path.join(root, 'old.json');
+    const conflict = path.join(root, 'kept', 'profile.json');
+    const snapshot = path.join(root, 'profile.template.json');
+    const old = path.join(root, 'old.template.json');
+    assert.equal(await hasOrphanComparison(local), false);
+    writeFileSync(snapshot, 'unrelated');
+    assert.equal(await hasOrphanComparison(local), true);
+    writeFileSync(from, 'settings');
+    writeFileSync(old, 'matching');
+    await moveLegacySettingsPair(from, local, conflict);
+    assert.equal(readFileSync(snapshot, 'utf8'), 'matching');
+    assert.equal(readFileSync(local, 'utf8'), 'settings');
+    assert.equal(readFileSync(path.join(root, 'kept/profile.template.json'), 'utf8'), 'unrelated');
+    writeFileSync(from, 'another');
+    writeFileSync(old, 'another base');
+    await moveLegacySettingsPair(from, local, path.join(root, 'second.json'));
+    assert.equal(readFileSync(snapshot, 'utf8'), 'matching');
+    assert.equal(readFileSync(local, 'utf8'), 'settings');
+    assert.equal(readFileSync(path.join(root, 'second.template.json'), 'utf8'), 'another base');
+    assert.equal(readFileSync(path.join(root, 'second.json'), 'utf8'), 'another');
+    writeFileSync(old, 'orphan');
+    await moveLegacySettingsPair(from, local, path.join(root, 'third.json'));
+    assert.equal(readFileSync(path.join(root, 'third.template.json'), 'utf8'), 'orphan');
+    assert.equal(readFileSync(snapshot, 'utf8'), 'matching');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}

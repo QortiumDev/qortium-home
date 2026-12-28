@@ -216,6 +216,21 @@ export function TransportMaintenancePanel({
 
       <div className="home-v2-setting-row">
         <div className="home-v2-setting-row__copy">
+          <strong>{t('home2.transportMaintenance.upnp.title')}</strong>
+          <span>{t('home2.transportMaintenance.upnp.note')}</span>
+        </div>
+        <div className="home-v2-setting-row__control home-v2-core-maintenance__actions">
+          <button className="home-v2-secondary-button" type="button"
+            data-home-v2-review-upnp
+            disabled={busy !== null || stale || status.core.runtime !== 'running' || status.core.install !== 'installed'}
+            onClick={() => void run('review-upnp', null)}>
+            {t('home2.account.manage')} UPnP
+          </button>
+        </div>
+      </div>
+
+      <div className="home-v2-setting-row">
+        <div className="home-v2-setting-row__copy">
           <strong>{t('home2.transportMaintenance.router.label')}</strong>
           <span>{routerVersion}</span>
         </div>

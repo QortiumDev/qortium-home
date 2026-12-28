@@ -1,3 +1,4 @@
+import { reviewUpnp } from "./upnp-review.js"
 import assert from 'node:assert/strict'
 import type { I2pdMaintenanceInspection } from './i2pd-manager.js'
 import { createHomeV2TransportMaintenanceDependencies } from './home-v2-transport-maintenance-adapter.js'
@@ -88,6 +89,7 @@ function harness(options: {
       events.push('install')
     },
     resolveManager: () => manager as never,
+    reviewUpnp: async () => ({ code: null, kind: 'completed', warning: null } as const),
     revealManagedRouter: async () => true,
     async startRouter() {
       events.push('start')
@@ -409,3 +411,87 @@ assert.deepEqual(
 }
 
 console.log('Home v2 transport maintenance adapter tests passed.')
+
+// The renderer never supplies a decision. Exercise the main-process native
+// prompt and all I/O via synthetic targets and in-memory responses only.
+{
+  const initial = {
+    peerPort: 33001, dataPort: 33002, ipAllowed: true, preference: true, confirmed: false, eligible: false,
+    peerMapped: true, dataMapped: false, restartRequired: false, reviewId: '12345678-1234-4234-8234-123456789abc',
+  }
+  // Closing a review can recover a deferred restart, never submit another
+  // decision or offer a restart for a different profile or revision.
+  for (const mode of ['allowed', 'disabled', 'switched', 'changed', 'unavailable']) {
+    let closed = false
+    const calls: string[] = []
+    const allowed = mode !== 'disabled'
+    const pending = { ...initial, restartRequired: true, preference: allowed, confirmed: allowed, eligible: allowed }
+    const result = await reviewUpnp({
+      target: async () => ({ identity: closed && mode === 'switched' ? 'other' : 'original', apiKey: 'fixture' }),
+      ask: async options => {
+        assert.equal(options.cancelId, 0)
+        assert.match(options.detail!, /Restart pending/)
+        assert.match(options.detail!, allowed ? /will request both mappings/ : /disabled for the next Core start/)
+        closed = true
+        return 0
+      },
+      request: async (_url, options) => {
+        calls.push(String(options?.method))
+        if (closed && mode === 'unavailable') return new Response(null, { status: 404 })
+        if (closed && mode === 'changed') return Response.json({ ...pending, reviewId: '87654321-1234-4234-8234-123456789abc' })
+        return Response.json(pending)
+      },
+    })
+    const same = mode === 'allowed' || mode === 'disabled'
+    assert.deepEqual(calls, mode === 'switched' ? ['GET'] : ['GET', 'GET'])
+    assert.equal(result.kind, same ? 'completed' : 'blocked')
+    assert.equal(result.warning, same ? 'restart-required' : null)
+  }
+  for (const mode of ['keep', 'enable', 'disable', 'changed', 'bad', 'missing', 'unsupported', 'i2p', 'lost', 'stale']) {
+    let writes = 0
+    let prompts = 0
+    let targets = 0
+    let review = { ...initial, ipAllowed: mode !== 'i2p' }
+    if (mode === 'disable') review = { ...review, eligible: true, confirmed: true }
+    const result = await reviewUpnp({
+      target: async () => mode === 'missing' ? null : {
+        identity: mode === 'changed' ? String(++targets) : 'original', apiKey: 'fixture',
+      },
+      ask: async options => {
+        prompts++
+        assert.equal(options.defaultId, 0)
+        assert.equal(options.cancelId, 0)
+        assert.match(options.detail!, /33001.*33002/)
+        assert.match(options.detail!, /peer yes, data no/)
+        assert.equal(options.buttons?.includes('Allow both ports'), !['disable', 'i2p'].includes(mode))
+        assert.doesNotMatch(JSON.stringify(options), /fixture|12345678/)
+        return ['keep', 'i2p'].includes(mode) ? 0 : 1
+      },
+      request: async (url, options) => {
+        assert.equal(url, 'http://127.0.0.1:24891/admin/upnp')
+        assert.equal(options?.redirect, 'error')
+        if (mode === 'bad') return Response.json({ ...initial, dataPort: 0 })
+        if (mode === 'unsupported') return new Response(null, { status: 404 })
+        if (options?.method === 'POST') {
+          writes++
+          const allow = mode !== 'disable'
+          assert.deepEqual(JSON.parse(String(options.body)), {
+            peerPort: 33001, dataPort: 33002, reviewId: initial.reviewId, decision: allow ? 'confirm' : 'disable',
+          })
+          if (mode === 'lost') throw new Error('reply lost')
+          if (mode !== 'stale') review = {
+            ...review, confirmed: allow, eligible: allow, preference: allow, restartRequired: true,
+            reviewId: '87654321-1234-4234-8234-123456789abc',
+          }
+          return Response.json({ saved: true })
+        }
+        return Response.json(review)
+      },
+    })
+    assert.equal(prompts, ['bad', 'missing', 'unsupported'].includes(mode) ? 0 : 1)
+    assert.equal(writes, ['enable', 'disable', 'lost', 'stale'].includes(mode) ? 1 : 0)
+    assert.equal(result.warning === 'restart-required', ['enable', 'disable'].includes(mode))
+    if (['lost', 'stale'].includes(mode)) assert.equal(result.kind, 'unconfirmed')
+    if (['missing', 'changed', 'bad', 'unsupported'].includes(mode)) assert.equal(result.kind, 'blocked')
+  }
+}

@@ -1192,6 +1192,10 @@ export const ro: Record<TranslationKey, string> = {
   "home2.transportMaintenance.status.unavailable": "Starea transportului I2P nu este disponibilă. Acțiunile de întreținere sunt dezactivate.",
   "home2.transportMaintenance.status.unsupported": "I2P gestionat de Home nu este disponibil pe acest dispozitiv. Transportul doar direct rămâne disponibil când Qortium Core este oprit.",
   "home2.transportMaintenance.status.versionUnavailable": "Home nu a putut compara în siguranță versiunea i2pd instalată. Întreținerea routerului nu este disponibilă.",
+  "home2.transportMaintenance.upnp.title": "Redirecționare automată a porturilor",
+  "home2.transportMaintenance.upnp.note": "Pornește Core gestionat pentru a verifica ambele porturi TCP și starea redirecționării.",
+  "home2.transportMaintenance.upnp.restart": "Repornește Core pentru a aplica modificările de rețea în așteptare.",
+  "home2.transportMaintenance.upnp.unavailable": "Nu s-a putut verifica UPnP. Verifică versiunea și starea instanței Core active.",
   "home2.transportMaintenance.title": "Transport Qortium și I2P",
   "qdnApps.useDefault": "Folosește aplicația implicită",
 };
