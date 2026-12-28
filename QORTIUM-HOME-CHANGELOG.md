@@ -32,6 +32,12 @@ both networks through explicit compatibility and security boundaries.
 - use this file as the public narrative of the application, alongside the
   technical git history
 
+## Update syntax highlighting in the code viewer
+
+2026-12-28
+
+Update the library that colors source code in the viewer to highlight.js 11.13.0 for improved language detection and highlighting.
+
 ## Align Kotlin for CoordinatorLayout 1.4 on Android
 
 2026-12-25
