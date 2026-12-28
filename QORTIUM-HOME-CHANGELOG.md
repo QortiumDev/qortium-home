@@ -32,6 +32,12 @@ both networks through explicit compatibility and security boundaries.
 - use this file as the public narrative of the application, alongside the
   technical git history
 
+## Update Home code analysis to CodeQL 4.39.7
+
+2026-12-25
+
+Use the patched CodeQL action for both web and Android analysis. This version fixes how the action handles credentials during setup.
+
 ## Review incoming connections before forwarding ports
 
 2026-12-27
