@@ -32,6 +32,12 @@ both networks through explicit compatibility and security boundaries.
 - use this file as the public narrative of the application, alongside the
   technical git history
 
+## Verify the Gradle 8.14.9 distribution for Android builds
+
+2026-12-25
+
+Use Gradle 8.14.9 and check the download against its published checksum before running it.
+
 ## Refresh the Node 24 definitions used to check Home
 
 2026-12-25
