@@ -59,7 +59,8 @@ const fixture = createServer((request, response) => {
   const url = new URL(request.url, 'http://fixture')
   if (url.pathname === '/beacon') { beaconReads++; response.end('blocked fixture'); return }
   const rich = Object.entries(richFixtures).find(([name]) => url.pathname.includes(`/${name}/`))?.[1]
-  if (url.pathname.startsWith('/render/')) {
+  // Retained viewers read bytes from /arbitrary; native apps still use /render.
+  if (url.pathname.startsWith('/render/') || /^\/arbitrary\/(FILE|IMAGE|DOCUMENT|AUDIO)\//.test(url.pathname)) {
     if (rich === richFixtures.RichText) {
       textReads++
       if (saveFailure) {
@@ -153,15 +154,20 @@ try {
     await cdp.send('Input.insertText', { text: address })
     await click('.home-v2-address button[type="submit"]')
   }
+  const dashboardId = await current()
   await open('qortal://APP/ViewerSource/published')
   let target
   await until('native source app', async () => {
-    target = (await (await fetch(`http://127.0.0.1:${home.port}/json/list`)).json()).find(value => value.url.includes('/render/APP/ViewerSource/'))
+    target = (await (await fetch(`http://127.0.0.1:${home.port}/json/list`)).json()).find(value => {
+      const url = URL.parse(value.url)
+      return url?.origin === origin && url.pathname === '/render/APP/ViewerSource' && url.searchParams.get('identifier') === 'published'
+    })
     return !!target
   })
   app = new Cdp(target.webSocketDebuggerUrl)
   await app.ready
   const sourceId = await current()
+  assert.equal(sourceId, dashboardId, 'Address navigation replaces the dashboard in its tab')
   await until('source bridge and visible native view', () => app.evaluate(`typeof window.qortalRequest === 'function' && document.visibilityState === 'visible'`))
   assert.equal(await app.evaluate(`window.qortalRequest({ action:'OPEN_QDN_RESOURCE_VIEWER', service:'IMAGE', name:'ViewerArt', identifier:'default' })`), true)
   await until('public image tab', imageReady)
@@ -179,6 +185,7 @@ try {
   await until('viewer bookmarked with explicit guest attribution', () => cdp.evaluate(`JSON.parse(localStorage.getItem('qortium-home-bookmark-manager-snapshot')).bookmarks.some(link => link.displayUrl === ${JSON.stringify(imageAddress)} && link.accountId === 'home-v2:guest')`))
   await open(imageAddress)
   await until('independent same-resource instance', async () => await current() !== firstId && await imageReady())
+  const secondId = await current()
   await open(documentAddress)
   await until('retained PDF in nonmodal tab', () => cdp.evaluate(`document.querySelector('[data-viewer-tab] .doc-viewer-dialog')?.getAttribute('role') === 'region' && !!document.querySelector('[data-viewer-tab] canvas')`))
   const screenshot = await cdp.send('Page.captureScreenshot')
@@ -192,10 +199,18 @@ try {
   assert.ok(owner)
   xdo(['windowactivate', '--sync', owner]); xdo(['key', '--clearmodifiers', 'ctrl+shift+t'])
   await until('reopened PDF uses fresh tab identity', async () => await current() !== docId && await cdp.evaluate(`!!document.querySelector('[data-viewer-tab] canvas')`))
+  const reopenedId = await current()
+  const viewerIds = [firstId, secondId, reopenedId]
+  const tabIds = () => cdp.evaluate(`Array.from(document.querySelectorAll('.home-v2-tabs button[role="tab"]'), tab => tab.closest('.home-v2-tab').dataset.tabId)`)
+  // The old PDF and the reopened PDF have the same coordinate and count.
+  // Wait for the new identity to reach disk before stopping the process.
   await until('coordinate-only state saved', () => {
-    const saved = JSON.parse(readFileSync(stateFile, 'utf8'))
-    return saved.product.entries.filter(entry => entry.kind === 'viewer').length === 3
+    const { activeTabId, entries } = JSON.parse(readFileSync(stateFile, 'utf8')).product
+    return activeTabId === reopenedId && entries.length === viewerIds.length &&
+      entries.every((entry, i) => entry.kind === 'viewer' && entry.id === viewerIds[i] &&
+        entry.location === (i === 2 ? documentAddress : imageAddress))
   })
+  assert.deepEqual(await tabIds(), viewerIds)
   const saved = JSON.parse(readFileSync(stateFile, 'utf8'))
   assert.equal(saved.product.entries.some(entry => entry.kind === 'app'), false)
   assert.equal(/streamUrl|qdnHomeStream|walletRef|nodeApiUrl/.test(JSON.stringify(saved.product.entries)), false)
@@ -205,7 +220,8 @@ try {
   home = await start(); cdp = home.cdp
   await until('PDF restored after full process restart', () => cdp.evaluate(`!!document.querySelector('[data-viewer-tab] canvas')`))
   assert.equal(await cdp.evaluate(`document.querySelector('.home-v2-address input').value`), documentAddress)
-  assert.equal(await cdp.evaluate(`document.querySelectorAll('.home-v2-tabs button[role="tab"]').length`), 4)
+  assert.deepEqual(await tabIds(), viewerIds, 'Both image instances and the reopened PDF survive restart')
+  assert.equal(await current(), reopenedId)
   // Seed only the disposable collection to exercise migrated start-page routing.
   await cdp.evaluate(`(() => { const key='qortium-home-bookmark-manager-snapshot'; const saved=JSON.parse(localStorage.getItem(key));
     saved.startPages=[{title:'Public art',displayUrl:${JSON.stringify(imageAddress)},accountId:'home-v2:guest'}];
@@ -253,7 +269,7 @@ try {
   const saveClick = () => click('.home-v2-resource-viewer__open')
   const nativeSaveDialog = () => {
     const found = spawnSync('xdotool', ['search', '--onlyvisible', '--name', 'Save'], { encoding: 'utf8', env: process.env })
-    return found.status === 0 && !!found.stdout.trim()
+    return found.status === 0 && found.stdout.trim().split('\n').includes(xdo(['getactivewindow']))
   }
   saveFailure = true
   const beforeFailure = textReads
@@ -274,11 +290,12 @@ try {
   await saveClick()
   await until('real native save dialog for success', nativeSaveDialog)
   const savedFile = path.join(profile, 'saved-note.txt')
-  xdo(['key', '--clearmodifiers', 'ctrl+l'])
   // GTK may preselect only the basename, leaving its extension in the field.
   xdo(['key', '--clearmodifiers', 'ctrl+a'])
-  xdo(['type', '--clearmodifiers', '--delay', '1', savedFile])
-  xdo(['key', '--clearmodifiers', 'Return'])
+  xdo(['type', '--clearmodifiers', '--delay', '10', savedFile])
+  // The GTK name field can consume Return. Use the native Save mnemonic
+  // after leaving the field so completion cannot absorb the shortcut.
+  xdo(['key', '--clearmodifiers', 'Tab', 'alt+s'])
   await until('save completed and file written', async () => existsSync(savedFile) && await savePhase('saved'))
   assert.equal(readFileSync(savedFile, 'utf8'), richFixtures.RichText.text)
   await open(documentAddress)
