@@ -67,6 +67,38 @@ assert.match(container.textContent!, /Copied/)
 Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined })
 await act(async () => container.querySelector('button')!.click())
 assert.match(container.textContent!, /Copy failed/)
+// The desktop bridge is restricted to short addresses. Exercise the
+// synchronous copy event with plain source longer than that limit.
+let bridgeCalls = 0
+window.homeV2Clipboard = { copyText: async () => { bridgeCalls++ } }
+const dispatchCopy = () => {
+  const event = new window.Event('copy', { cancelable: true })
+  Object.defineProperty(event, 'clipboardData', { value: { setData(type: string, text: string) {
+    assert.equal(type, 'text/plain')
+    copied = text
+  } } })
+  return !document.dispatchEvent(event)
+}
+document.execCommand = command => {
+  assert.equal(command, 'copy')
+  return dispatchCopy()
+}
+for (const text of ['# Title', '**bold** ' + 'ñ'.repeat(5000), '']) {
+  await act(async () => { root.render(<HomeV2RichPreview kind="markdown" url="formatted" loadBytes={async () => bytes(text)} />) })
+  await act(async () => container.querySelector('button')!.click())
+  assert.equal(copied, text)
+  assert.match(container.textContent!, /Copied/)
+  assert.equal(dispatchCopy(), false, 'No interception after copy')
+}
+assert.equal(bridgeCalls, 0)
+for (const command of [() => true, () => false, () => { throw new Error('Unsupported') }]) {
+  document.execCommand = command
+  await act(async () => container.querySelector('button')!.click())
+  assert.match(container.textContent!, /Copy failed/)
+  assert.equal(dispatchCopy(), false, 'No interception after failure')
+}
+delete window.homeV2Clipboard
+Reflect.deleteProperty(document, 'execCommand')
 for (const url of ['large', 'binary', 'failure']) {
   await show(url)
   assert.match(container.querySelector('[role="alert"]')!.textContent!, /Preview unavailable/)
