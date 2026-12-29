@@ -32,6 +32,13 @@ both networks through explicit compatibility and security boundaries.
 - use this file as the public narrative of the application, alongside the
   technical git history
 
+## Refresh renderer builds and desktop test connections
+
+2026-12-27
+
+Home uses Vite 7.3.8 to build the desktop and Android interfaces. Desktop
+tests use ws 8.23.4 when the test runner has no built-in WebSocket client.
+
 ## Check the exact viewer tabs restored after restart
 
 2026-12-28
