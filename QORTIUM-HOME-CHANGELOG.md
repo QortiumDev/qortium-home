@@ -38,6 +38,12 @@ both networks through explicit compatibility and security boundaries.
 
 Update the desktop viewer check to follow current app and file addresses, confirm both image tabs and the reopened PDF survive a restart, and exercise the native Save dialog.
 
+## Restore Copy text in desktop previews
+
+2026-12-28
+
+Copy the original text from a desktop preview, including long files and formatted documents, without changing the current selection or granting clipboard permissions.
+
 ## Update syntax highlighting in the code viewer
 
 2026-12-28
