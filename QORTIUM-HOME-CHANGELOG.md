@@ -32,6 +32,14 @@ both networks through explicit compatibility and security boundaries.
 - use this file as the public narrative of the application, alongside the
   technical git history
 
+## Update the HTML parser used in Home tests
+
+2026-12-29
+
+Update parse5 to 8.1.1 to fix a problem that could stall tests on malformed
+HTML. Its character reference library, entities, moves to 9.0.0. Both
+libraries are used only by the test tools.
+
 ## Refresh renderer builds and desktop test connections
 
 2026-12-27
