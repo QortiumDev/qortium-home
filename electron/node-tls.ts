@@ -175,6 +175,8 @@ async function fetchNodeCa(getCaUrl: string) {
   // Use the raw Electron fetch here: nodeFetch itself may call this function
   // after a loopback TLS failure, so routing through the wrapper would recurse.
   const response = await net.fetch(getCaUrl, {
+    credentials: 'omit',
+    cache: 'no-store',
     headers: { Accept: 'text/plain' },
     redirect: 'error',
     signal: AbortSignal.timeout(5_000),
