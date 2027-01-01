@@ -32,6 +32,14 @@ both networks through explicit compatibility and security boundaries.
 - use this file as the public narrative of the application, alongside the
   technical git history
 
+## Read the current certificate authority from the local node
+
+2027-01-01
+
+When Home asks a local node for its certificate authority, it now requests
+a fresh copy without using cookies. This prevents an old saved response
+from getting in the way when the node changes its certificate authority.
+
 ## Update the HTML parser used in Home tests
 
 2026-12-29
